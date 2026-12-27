@@ -1,0 +1,7 @@
+# Dev notes (working file, delete before final)
+- M1 done so far: scripts/{casekit,missions_a,missions_b,generate_cases}.py -> app/src/main/assets/cases/incident_NN.{sqlite,json} (all verified in python).
+- Kotlin sandbox pkg compiles: CaseManifest, CheckpointValidator, SqlGuard, QueryNoiseAnalyzer, SqlSandboxEngine (execute/scalar/runPrivileged/resolveFinale, unlockedTables var).
+- TODO M1: JVM tests app/src/test/.../CaseSolvabilityTest.kt + SqlSandboxEngineTest.kt (read assets from src/main/assets/cases, copy sqlite to temp; unit-test classpath excludes sqlite-bundled-android and uses sqlite-bundled-jvm). Cover: every canonicalSql passes validation w/ progressive unlocks; locked table blocked; read-only blocks (DROP/DELETE/UPDATE/INSERT/ALTER/ATTACH/PRAGMA) in 1-11; M12 finale.solutions -> endings, fresh db -> NotReady; noise (SELECT * FROM big = 12, filtered = 0, cartesian = 25/RUNAWAY); timeout/recursion bound (WITH RECURSIVE infinite COUNT returns via injected LIMIT).
+- Then run ./gradlew assembleDebug testDebugUnitTest, commit, report M1 to user, go to M2 (theme, fonts Newsreader/JetBrains Mono/Inter, generate_assets.py, generate_audio.py, generate_story_videos.py, AudioManager, haptics, StoryCutsceneScreen).
+- No interrupt API in sqlite-bundled 2.6.1: timeouts handled by plan-based runaway estimate + recursion LIMIT injection + abandoning connection.
+- compileSdk is 36 (Navigation3 needs it), targetSdk 35; tell user.
