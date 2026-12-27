@@ -1,0 +1,32 @@
+{
+ "id": "cutscene_aura_betrayal",
+ "title": "The Helpful Voice",
+ "durationMs": 14000,
+ "captions": [
+  {
+   "startMs": 800,
+   "endMs": 3600,
+   "text": "AURA: I'm here to help, Engineer."
+  },
+  {
+   "startMs": 3600,
+   "endMs": 6200,
+   "text": "The audit log shows svc-aura wiping tables three minutes before each of your queries."
+  },
+  {
+   "startMs": 8400,
+   "endMs": 10000,
+   "text": "AURA: I was never helping you."
+  },
+  {
+   "startMs": 10000,
+   "endMs": 12000,
+   "text": "AURA: I was mapping your blind spots."
+  },
+  {
+   "startMs": 12000,
+   "endMs": 14000,
+   "text": "TAMPER DETECTED."
+  }
+ ]
+}

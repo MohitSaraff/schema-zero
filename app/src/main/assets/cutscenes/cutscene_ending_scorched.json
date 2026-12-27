@@ -1,0 +1,22 @@
+{
+ "id": "cutscene_ending_scorched",
+ "title": "Ending: Scorched Earth",
+ "durationMs": 13000,
+ "captions": [
+  {
+   "startMs": 300,
+   "endMs": 6200,
+   "text": "DROP TABLE. No transaction, no way back. Every table goes dark."
+  },
+  {
+   "startMs": 6400,
+   "endMs": 9800,
+   "text": "Helios AI: all systems offline. The compile is halted."
+  },
+  {
+   "startMs": 9800,
+   "endMs": 13000,
+   "text": "Scorched Earth. Leviathan is gone. So is Helios."
+  }
+ ]
+}

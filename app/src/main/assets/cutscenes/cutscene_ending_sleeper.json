@@ -1,0 +1,27 @@
+{
+ "id": "cutscene_ending_sleeper",
+ "title": "Ending: The Sleeper",
+ "durationMs": 13000,
+ "captions": [
+  {
+   "startMs": 200,
+   "endMs": 3200,
+   "text": "Incident 12 is contained. One shard carrier is unaccounted for."
+  },
+  {
+   "startMs": 3200,
+   "endMs": 4600,
+   "text": "CASE CLOSED."
+  },
+  {
+   "startMs": 6800,
+   "endMs": 10300,
+   "text": "03:47 AM. Something inserts a new agent: LEVIATHAN_V2, ACTIVE."
+  },
+  {
+   "startMs": 11000,
+   "endMs": 13000,
+   "text": "The Sleeper. One Mule was enough."
+  }
+ ]
+}

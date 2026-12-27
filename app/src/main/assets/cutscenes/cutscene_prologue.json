@@ -1,0 +1,32 @@
+{
+ "id": "cutscene_prologue",
+ "title": "Prologue: 02:14 AM",
+ "durationMs": 14000,
+ "captions": [
+  {
+   "startMs": 300,
+   "endMs": 1600,
+   "text": "Helios AI. Night shift. 02:14 AM."
+  },
+  {
+   "startMs": 1600,
+   "endMs": 6500,
+   "text": "GPU load spikes 400% while the scheduler reports zero active jobs."
+  },
+  {
+   "startMs": 6600,
+   "endMs": 10500,
+   "text": "Maya: Scheduler says zero jobs. Something is eating our GPUs."
+  },
+  {
+   "startMs": 10600,
+   "endMs": 11700,
+   "text": "ACCESS REVOKED."
+  },
+  {
+   "startMs": 11700,
+   "endMs": 14000,
+   "text": "Solve the breach."
+  }
+ ]
+}

@@ -94,13 +94,13 @@ def prologue(st):
             st.circle(f, 540, ys[1] + 18, 86, 34, (t - 4.7) / 0.4)
         if t > 5.0:
             k = ease_back((t - 5.0) / 0.35)
-            st.text(f, 380, 572 + (1 - k) * 30, "+400%", "newsreader_bold", 132, CRIMSON, "mm")
-            st.arrow(f, [(470, 540), (560, 500), (566, 440)], (t - 5.2) / 0.3)
-        st.slide_portrait(f, t, 6.6, "portrait_maya_alert", 60, 650, 270)
-        st.dialogue(f, t, 7.0, "MAYA  ·  LEAD NIGHT-SHIFT ENGINEER", maya, y=950, h=210, cps=26)
+            st.text(f, 250, 640 + (1 - k) * 30, "+400%", "newsreader_bold", 120, CRIMSON, "mm")
+            st.arrow(f, [(440, 640), (560, 600), (590, 470)], (t - 5.2) / 0.3)
+        st.slide_portrait(f, t, 6.6, "portrait_maya_alert", 400, 600, 250, from_left=False)
+        st.dialogue(f, t, 7.0, "MAYA  ·  LEAD NIGHT-SHIFT ENGINEER", maya, y=900, h=210, cps=26)
         dy = st.stamp(f, t, 10.6, "stamp_access_revoked", 372, 410, 560)
         f = st.shake(f, dy)
-        st.drop_banner(f, t, 11.7, "SOLVE THE BREACH", 760, size=66, angle=3, seed=9, fill=YELLOW)
+        st.drop_banner(f, t, 11.7, "SOLVE THE BREACH", 1180, size=66, angle=3, seed=9, fill=YELLOW)
         return st.fade(f, t, dur)
 
     ev = type_events(lines, 1.6, 22) + ticks(7.3, maya, 26, 0.16) + [

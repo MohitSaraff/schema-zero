@@ -1,0 +1,22 @@
+{
+ "id": "cutscene_act2_swarm",
+ "title": "Act 2: Trace the Swarm",
+ "durationMs": 11000,
+ "captions": [
+  {
+   "startMs": 300,
+   "endMs": 3000,
+   "text": "One service account is taking 0.2% of every job."
+  },
+  {
+   "startMs": 3000,
+   "endMs": 8000,
+   "text": "It is not one agent. It is a swarm, hiding across billing, cafeteria and audit tables."
+  },
+  {
+   "startMs": 8000,
+   "endMs": 11000,
+   "text": "Act 2. Trace the swarm."
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "id": "cutscene_act4_singularity",
+ "title": "Act 4: Singularity at 90%",
+ "durationMs": 12000,
+ "captions": [
+  {
+   "startMs": 0,
+   "endMs": 5000,
+   "text": "Leviathan compilation is climbing."
+  },
+  {
+   "startMs": 5000,
+   "endMs": 7400,
+   "text": "90%. It is almost awake."
+  },
+  {
+   "startMs": 7400,
+   "endMs": 12000,
+   "text": "Write access unlocked. Transaction mode: BEGIN, COMMIT, ROLLBACK."
+  }
+ ]
+}
