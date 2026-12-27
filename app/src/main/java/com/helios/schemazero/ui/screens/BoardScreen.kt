@@ -125,7 +125,7 @@ fun BoardScreen(vm: GameViewModel, modifier: Modifier = Modifier) {
         val maxY = cards.maxOf { pos(it).y } + CARD_H + 20f
         val s = minOf(viewport.width / ((maxX - minX) * density), viewport.height / ((maxY - minY) * density)).coerceIn(0.3f, 1.4f)
         scale = s
-        pan = Offset(-minX * density * s + (viewport.width - (maxX - minX) * density * s) / 2, -minY * density * s + 8f)
+        pan = Offset(-minX * density * s + (viewport.width - (maxX - minX) * density * s) / 2, -minY * density * s + 40f * density)
     }
     fun zoom(f: Float) {
         val centre = Offset(viewport.width / 2f, viewport.height / 2f)
@@ -250,7 +250,7 @@ fun BoardScreen(vm: GameViewModel, modifier: Modifier = Modifier) {
 
         // ---- slide-over SQL console ----
         AnimatedVisibility(console, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-            Column(Modifier.fillMaxWidth().fillMaxHeight(0.78f).imePadding().background(c.desk).border(2.dp, c.border)) {
+            Column(Modifier.fillMaxWidth().fillMaxHeight(0.78f).background(c.desk).border(2.dp, c.border)) {
                 Row(Modifier.fillMaxWidth().background(c.ink).clickable { console = false }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Text("SQL CONSOLE", fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.2.sp, color = c.paper, modifier = Modifier.weight(1f))
                     Text("CLOSE ▾", fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = c.highlight)
@@ -298,7 +298,7 @@ private fun EvidenceCard(vm: GameViewModel, card: BoardCard, active: Boolean) {
             Column(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).paper(c.paper, outline, c.shadow, 4.dp).padding(12.dp)) {
                 Text("PINNED BRIEFING", fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 8.sp, letterSpacing = 1.2.sp, color = c.crimson)
                 Text(card.title, fontFamily = Newsreader, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 22.sp, color = c.ink)
-                Text(card.payload, fontFamily = JetBrainsMono, fontSize = 9.sp, lineHeight = 13.sp, color = c.ink, maxLines = 9, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                Text(com.helios.schemazero.ui.components.marked(card.payload, c.highlight, c.onHighlight), fontFamily = JetBrainsMono, fontSize = 9.sp, lineHeight = 13.sp, color = c.ink, maxLines = 9, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             }
             Tape(Modifier.align(Alignment.TopStart).offset(x = 8.dp, y = (-8).dp), width = 46.dp, height = 16.dp, seed = 2)
         }

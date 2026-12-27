@@ -202,7 +202,7 @@ class GameViewModel @Inject constructor(
         }
         if (dao.tabsNow(id).isEmpty()) dao.addTab(QueryTab(missionId = id, position = 0, title = "Query 1"))
         if (dao.cardsNow(id).none { it.kind == "BRIEF" }) {
-            dao.addCard(BoardCard(missionId = id, kind = "BRIEF", title = m.title, payload = m.dossier.summary, x = 40f, y = 40f))
+            dao.addCard(BoardCard(missionId = id, kind = "BRIEF", title = m.title, payload = m.dossier.summary, x = 20f, y = 20f))
         }
         missionId.value = id
         _ui.value = MissionUi(manifest = m, daily = daily, activeTab = p.activeTab)
@@ -486,7 +486,7 @@ class GameViewModel @Inject constructor(
             val n = cards.value.size
             val tables = out.tablesTouched.sorted().joinToString(" + ").ifBlank { "result" }
             dao.addCard(BoardCard(missionId = id, kind = if (chart) "CHART" else "TABLE", title = tables,
-                payload = json.encodeToString(EvidenceSnapshot.serializer(), snap), x = 60f + (n % 3) * 250f, y = 300f + (n / 3) * 260f))
+                payload = json.encodeToString(EvidenceSnapshot.serializer(), snap), x = 20f + ((n - 1).coerceAtLeast(0) % 2) * 240f, y = 250f + ((n - 1).coerceAtLeast(0) / 2) * 215f))
             audio.play(Sfx.PAPER_PIN)
             haptics.perform(Haptic.PIN)
             toast("Pinned to board", true)

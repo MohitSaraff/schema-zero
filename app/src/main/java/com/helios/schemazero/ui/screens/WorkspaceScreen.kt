@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -51,6 +53,7 @@ import com.helios.schemazero.ui.theme.JetBrainsMono
 import com.helios.schemazero.ui.theme.Newsreader
 import kotlinx.coroutines.delay
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun WorkspaceScreen(vm: GameViewModel) {
     val ui by vm.ui.collectAsState()
@@ -61,7 +64,7 @@ fun WorkspaceScreen(vm: GameViewModel) {
     val done = progress?.completed ?: emptySet()
 
     DeskBackground {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             // Persistent top bar: case number, checkpoint pips, detection meter.
             Row(Modifier.fillMaxWidth().background(c.paper).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", fontFamily = Newsreader, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = c.ink,
@@ -85,7 +88,7 @@ fun WorkspaceScreen(vm: GameViewModel) {
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (ui.workspaceTab) {
-                    WorkspaceTab.QUERY -> QueryDesk(vm, Modifier.fillMaxSize().imePadding())
+                    WorkspaceTab.QUERY -> QueryDesk(vm, Modifier.fillMaxSize())
                     WorkspaceTab.BOARD -> BoardScreen(vm, Modifier.fillMaxSize())
                     WorkspaceTab.COMMS -> CommsScreen(vm, Modifier.fillMaxSize())
                     WorkspaceTab.DOSSIER -> DossierScreen(vm, Modifier.fillMaxSize())
@@ -93,8 +96,8 @@ fun WorkspaceScreen(vm: GameViewModel) {
                 ToastSlip(vm, Modifier.align(Alignment.TopCenter))
             }
 
-            Box(Modifier.fillMaxWidth().height(2.dp).background(c.border))
-            Row(Modifier.fillMaxWidth().background(c.paper).navigationBarsPadding()) {
+            if (!WindowInsets.isImeVisible) Box(Modifier.fillMaxWidth().height(2.dp).background(c.border))
+            if (!WindowInsets.isImeVisible) Row(Modifier.fillMaxWidth().background(c.paper).navigationBarsPadding()) {
                 val unread = comms.count { !it.read }
                 NavItem("QUERY", R.drawable.ic_query, ui.workspaceTab == WorkspaceTab.QUERY, 0, Modifier.weight(1f)) { vm.setWorkspaceTab(WorkspaceTab.QUERY) }
                 NavItem("BOARD", R.drawable.ic_board, ui.workspaceTab == WorkspaceTab.BOARD, 0, Modifier.weight(1f)) { vm.setWorkspaceTab(WorkspaceTab.BOARD) }

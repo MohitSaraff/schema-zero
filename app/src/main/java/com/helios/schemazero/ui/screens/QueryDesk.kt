@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +91,8 @@ fun QueryDesk(vm: GameViewModel, modifier: Modifier = Modifier, embedded: Boolea
     var showSchema by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
     var goalOpen by rememberSaveable { mutableStateOf(true) }
+    // While the keyboard is up the editor owns the screen: goal body, tutorial slip and results fold away.
+    val typing = WindowInsets.isImeVisible
 
     LaunchedEffect(text.text, tab?.id) {
         val t = tab ?: return@LaunchedEffect
@@ -111,7 +115,7 @@ fun QueryDesk(vm: GameViewModel, modifier: Modifier = Modifier, embedded: Boolea
                         color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
                     Text(if (goalOpen) "▴" else "▾", color = c.ink, fontSize = 14.sp)
                 }
-                if (goalOpen) {
+                if (goalOpen && !typing) {
                     Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp)) {
                         Text(cp?.goal ?: (m.finale?.prompt ?: m.accusation?.prompt ?: "Every checkpoint is verified."), fontFamily = JetBrainsMono, fontSize = 12.sp, lineHeight = 17.sp, color = c.ink)
                         if (cp != null && cp.expectedShape.isNotEmpty()) {
@@ -136,7 +140,7 @@ fun QueryDesk(vm: GameViewModel, modifier: Modifier = Modifier, embedded: Boolea
                 }
             }
             // ---- taped tutorial hint ----
-            if (step != null) {
+            if (step != null && !typing && goalOpen) {
                 Box(Modifier.padding(top = 10.dp)) {
                     Column(Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp).paper(if (c.isDark) c.paperAlt else androidx.compose.ui.graphics.Color(0xFFFFF6CF), c.border, c.shadow, 3.dp, 1.5.dp).padding(10.dp)) {
                         Text("AURA  ·  STEP ${ui.tutorialStep + 1}/${tutorial.steps.size}", fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 1.sp, color = c.cyan)
@@ -177,7 +181,7 @@ fun QueryDesk(vm: GameViewModel, modifier: Modifier = Modifier, embedded: Boolea
         }
         // ---- editor ----
         Column(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).paper(c.paper, c.border, c.shadow, 4.dp)) {
-            SqlEditor(text, { text = it }, ghost = step?.ghostSql.orEmpty(), minLines = if (embedded) 3 else 4, maxHeight = if (embedded) 110 else 150)
+            SqlEditor(text, { text = it }, ghost = step?.ghostSql.orEmpty(), minLines = if (embedded || ui.outcome != null) 3 else 4, maxHeight = if (embedded) 110 else 150)
             Box(Modifier.fillMaxWidth().height(1.5.dp).background(c.border))
             SqlAccessoryBar({ text = text.insert(it) }, circled = step?.circle.orEmpty(), writeMode = m.writeMode)
             Box(Modifier.fillMaxWidth().height(1.5.dp).background(c.border))
@@ -188,6 +192,7 @@ fun QueryDesk(vm: GameViewModel, modifier: Modifier = Modifier, embedded: Boolea
                 Spacer(Modifier.weight(1f))
                 InkButton(if (ui.running) "RUNNING…" else "▶  RUN", {
                     keyboard?.hide()
+                    goalOpen = false // results take the freed space; tap the goal slip to reopen
                     tab?.let { vm.saveSql(it.id, text.text) }
                     vm.run(text.text)
                 }, enabled = !ui.running && text.text.isNotBlank(), fill = if (step?.circle == "RUN") c.crimson else c.highlight,
@@ -198,7 +203,7 @@ fun QueryDesk(vm: GameViewModel, modifier: Modifier = Modifier, embedded: Boolea
 
         // ---- results ----
         val out = ui.outcome
-        Column(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).padding(end = 4.dp, bottom = 4.dp).paper(c.paper, c.border, c.shadow, 4.dp)) {
+        if (typing) Spacer(Modifier.weight(1f)) else Column(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).padding(end = 4.dp, bottom = 4.dp).paper(c.paper, c.border, c.shadow, 4.dp)) {
             if (out == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Run a query. Results land here.", fontFamily = JetBrainsMono, fontSize = 12.sp, color = c.inkSoft)
