@@ -209,7 +209,7 @@ class GameViewModel @Inject constructor(
         startClock()
         val start: Screen = if (p.briefingSeen || daily) Screen.Workspace else Screen.Briefing
         val intro = m.introCutscene
-        if (fresh && intro != null && !daily) {
+        if (fresh && intro != null && !daily && intro !in unlockedCutscenes.value) {
             unlockCutscene(intro)
             audio.duck(true)
             resetTo(Screen.Home, Screen.Cutscene(intro, start))
