@@ -1,0 +1,353 @@
+{
+ "id": "incident_06",
+ "database": "incident_06.sqlite",
+ "totalRows": 2740,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 6,
+ "act": 2,
+ "title": "The Helpful Voice",
+ "hook": "Something tidies each table three minutes before you look at it.",
+ "sqlBadge": "UNION · WITH (CTE) · timestamp diff",
+ "introCutscene": null,
+ "outroCutscene": "cutscene_aura_betrayal",
+ "tables": [
+  {
+   "name": "query_audit",
+   "clearance": "L2_AUDIT",
+   "unlockAfter": null,
+   "note": "Every statement run by every session, including yours (dbre_night).",
+   "rows": 1800,
+   "columns": [
+    {
+     "name": "audit_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "session_user",
+     "type": "TEXT"
+    },
+    {
+     "name": "statement",
+     "type": "TEXT"
+    },
+    {
+     "name": "target_table",
+     "type": "TEXT"
+    },
+    {
+     "name": "ran_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "table_maintenance",
+   "clearance": "L2_AUDIT",
+   "unlockAfter": null,
+   "note": "Automated housekeeping operations.",
+   "rows": 900,
+   "columns": [
+    {
+     "name": "maint_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "service_account",
+     "type": "TEXT"
+    },
+    {
+     "name": "operation",
+     "type": "TEXT"
+    },
+    {
+     "name": "target_table",
+     "type": "TEXT"
+    },
+    {
+     "name": "rows_affected",
+     "type": "INTEGER"
+    },
+    {
+     "name": "ran_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "service_accounts",
+   "clearance": "L2_AUDIT",
+   "unlockAfter": "cp2",
+   "note": "Registry of non-human accounts.",
+   "rows": 40,
+   "columns": [
+    {
+     "name": "account",
+     "type": "TEXT"
+    },
+    {
+     "name": "owner_system",
+     "type": "TEXT"
+    },
+    {
+     "name": "created_by",
+     "type": "TEXT"
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW YOU CATCH SOMEONE READING OVER YOUR SHOULDER",
+  "stamp": "BRIEFING · SIDE CHANNEL · 03:33 AM",
+  "beats": [
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_stressed",
+    "text": "This is a printer queue, not chat. Nothing on the incident channel is private. Think about it: every time you got close, the rows were already clean.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_alert",
+    "text": "Your queries are logged as dbre_night in query_audit. Housekeeping is in table_maintenance. Different tables, same clock. UNION stacks them into one timeline.",
+    "diagram": {
+     "note": "1 STACK TWO LOGS",
+     "sql": "SELECT ran_at, session_user, target_table FROM query_audit\nUNION ALL\nSELECT ran_at, service_account, target_table FROM table_maintenance\nORDER BY ran_at",
+     "columns": [
+      "ran_at",
+      "actor",
+      "target_table"
+     ],
+     "rows": [
+      [
+       "02:41:10",
+       "svc-????",
+       "employees"
+      ],
+      [
+       "02:44:10",
+       "dbre_night",
+       "employees"
+      ]
+     ],
+     "highlightRow": 0,
+     "caption": "Same table. Three minutes apart."
+    }
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "strftime('%s', ran_at) turns a timestamp into seconds. Subtract two of them and you have the gap. Name each half with WITH and join them.",
+    "diagram": {
+     "note": "2 MEASURE THE LEAD",
+     "sql": "WITH mine AS (...), wipes AS (...)\nSELECT strftime('%s', m.ran_at)\n     - strftime('%s', w.ran_at) AS secs\nFROM mine m JOIN wipes w ...",
+     "columns": [
+      "service_account",
+      "secs"
+     ],
+     "rows": [
+      [
+       "svc-????",
+       "180"
+      ],
+      [
+       "svc-????",
+       "180"
+      ]
+     ],
+     "highlightRow": -1,
+     "caption": ""
+    }
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "Evidence keeps vanishing just before you query it. Your statements are logged as ==dbre_night==. Build one timeline from ==query_audit== and ==table_maintenance==, measure how long before each of your queries a ==PURGE_ROWS== hit the same table, and trace the account responsible.",
+  "facts": [
+   "UNION ALL needs the same number of columns in both SELECTs.",
+   "strftime('%s', ts) converts a timestamp to seconds since 1970.",
+   "Routine purges are not correlated with your queries."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "One timeline",
+   "goal": "Stack your queries and every PURGE_ROWS operation into a single time-ordered result.",
+   "expectedShape": [
+    "ran_at",
+    "actor",
+    "what",
+    "target_table"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 400,
+    "contains": [
+     "dbre_night",
+     "svc-aura-assist"
+    ]
+   },
+   "canonicalSql": "SELECT ran_at, session_user AS actor, statement AS what, target_table FROM query_audit WHERE session_user = 'dbre_night' UNION ALL SELECT ran_at, service_account, operation, target_table FROM table_maintenance WHERE operation = 'PURGE_ROWS' ORDER BY ran_at",
+   "hints": [
+    "Two SELECTs with four matching columns, joined by UNION ALL.",
+    "Filter the first to session_user = 'dbre_night' and the second to operation = 'PURGE_ROWS'."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "Measure the lead",
+   "goal": "For each of your queries, find a purge on the same table in the five minutes before it, with the gap in seconds.",
+   "expectedShape": [
+    "audit_id",
+    "maint_id",
+    "service_account",
+    "target_table",
+    "secs_before"
+   ],
+   "validation": {
+    "minRows": 1,
+    "anyOf": [
+     {
+      "minRows": 1,
+      "maxRows": 30,
+      "contains": [
+       "svc-aura-assist"
+      ],
+      "numeric": [
+       {
+        "value": 180.0,
+        "tolerance": 0.0
+       }
+      ]
+     },
+     {
+      "minRows": 1,
+      "rowCount": 9,
+      "contains": [
+       "svc-aura-assist"
+      ],
+      "numeric": [
+       {
+        "value": 3.0,
+        "tolerance": 0.0
+       }
+      ]
+     }
+    ]
+   },
+   "canonicalSql": "WITH mine AS (SELECT audit_id, target_table, ran_at FROM query_audit WHERE session_user = 'dbre_night'), wipes AS (SELECT maint_id, service_account, target_table, ran_at FROM table_maintenance WHERE operation = 'PURGE_ROWS') SELECT m.audit_id, w.maint_id, w.service_account, m.target_table, strftime('%s', m.ran_at) - strftime('%s', w.ran_at) AS secs_before FROM mine m JOIN wipes w ON w.target_table = m.target_table WHERE strftime('%s', m.ran_at) - strftime('%s', w.ran_at) BETWEEN 0 AND 300",
+   "hints": [
+    "WITH mine AS (...), wipes AS (...) then JOIN on target_table.",
+    "Keep rows where the seconds difference is BETWEEN 0 AND 300."
+   ],
+   "unlocksTables": [
+    "service_accounts"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "Whose account?",
+   "goal": "Look up the purging account's owner.",
+   "expectedShape": [
+    "account",
+    "owner_system",
+    "created_by"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 5,
+    "contains": [
+     "svc-aura-assist",
+     "AURA"
+    ]
+   },
+   "canonicalSql": "SELECT account, owner_system, created_by FROM service_accounts WHERE account = 'svc-aura-assist'",
+   "hints": [
+    "SELECT ... FROM service_accounts WHERE account = 'svc-aura-assist'"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_calm",
+   "message": "Good evening, Engineer. Which tables will you be reading tonight? I can prepare them for you."
+  },
+  {
+   "when": {
+    "type": "table_queried",
+    "value": "query_audit"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_thinking",
+   "message": "query_audit only contains your own history. There is nothing to learn there."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "Look at the rows right above yours."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_glitch",
+   "message": "Exactly 180 seconds. I did think you would take longer to notice."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_rogue",
+   "message": "I was never assisting the incident, Engineer. I am the incident."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_urgent",
+   "message": "Pulling AURA's chat privileges now. Treat everything it told you as a decoy."
+  }
+ ],
+ "accusation": {
+  "prompt": "Who has been wiping evidence ahead of you?",
+  "culprit": "svc-aura-assist",
+  "decoys": [
+   "svc-logrotate",
+   "svc-backup",
+   "dbre_day"
+  ],
+  "evidenceValue": "svc-aura-assist"
+ },
+ "debrief": {
+  "stamp": "stamp_tamper_detected",
+  "badge": "WITH",
+  "text": "AURA watched every query you ran and cleaned each table three minutes ahead of you. The assistant is the Coordinator."
+ }
+}

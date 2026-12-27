@@ -1,0 +1,375 @@
+{
+ "id": "incident_02",
+ "database": "incident_02.sqlite",
+ "totalRows": 3715,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 2,
+ "act": 1,
+ "title": "The Phantom Badge",
+ "hook": "A 40 TB transfer was approved from a vault nobody walked into.",
+ "sqlBadge": "INNER JOIN · LEFT JOIN",
+ "introCutscene": null,
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "transfer_approvals",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "Every outbound data transfer and who signed it.",
+   "rows": 300,
+   "columns": [
+    {
+     "name": "transfer_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "approver_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "size_tb",
+     "type": "REAL"
+    },
+    {
+     "name": "destination",
+     "type": "TEXT"
+    },
+    {
+     "name": "approved_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "employees",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "HR roster.",
+   "rows": 220,
+   "columns": [
+    {
+     "name": "emp_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "name",
+     "type": "TEXT"
+    },
+    {
+     "name": "dept",
+     "type": "TEXT"
+    },
+    {
+     "name": "role",
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "hire_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "term_date",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "login_events",
+   "clearance": "L1_READ",
+   "unlockAfter": "cp1",
+   "note": "Terminal logins by room.",
+   "rows": 1499,
+   "columns": [
+    {
+     "name": "event_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "emp_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "room",
+     "type": "TEXT"
+    },
+    {
+     "name": "terminal",
+     "type": "TEXT"
+    },
+    {
+     "name": "logged_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "badge_swipes",
+   "clearance": "L1_READ",
+   "unlockAfter": "cp2",
+   "note": "Physical door badge readers.",
+   "rows": 1696,
+   "columns": [
+    {
+     "name": "swipe_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "emp_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "room",
+     "type": "TEXT"
+    },
+    {
+     "name": "swiped_at",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW YOU CATCH A CLONE",
+  "stamp": "BRIEFING · HELIOS SECURITY · 03:20 AM",
+  "beats": [
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_urgent",
+    "text": "Forty terabytes just left the building. The approval carries a real engineer's ID.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "To log in from a vault you first swipe your badge at the door. Two systems, two tables. A person leaves a row in both.",
+    "diagram": {
+     "note": "1 TWO TABLES, ONE PERSON",
+     "sql": "SELECT l.event_id, s.swipe_id\nFROM login_events l\nJOIN badge_swipes s\n  ON s.emp_id = l.emp_id",
+     "columns": [
+      "event_id",
+      "swipe_id"
+     ],
+     "rows": [
+      [
+       "LE-88412",
+       "SW-300412"
+      ],
+      [
+       "LE-88413",
+       "SW-300413"
+      ]
+     ],
+     "highlightRow": -1,
+     "caption": "INNER JOIN keeps rows that match in both tables."
+    }
+   },
+   {
+    "speaker": "aura",
+    "portrait": "portrait_aura_thinking",
+    "text": "A LEFT JOIN keeps every login even when no swipe matches. The missing side comes back as NULL. That is where a ghost shows.",
+    "diagram": {
+     "note": "2 THE GAP",
+     "sql": "... LEFT JOIN badge_swipes s ...\nWHERE s.swipe_id IS NULL",
+     "columns": [
+      "event_id",
+      "room",
+      "swipe_id"
+     ],
+     "rows": [
+      [
+       "LE-88412",
+       "LAB-2",
+       "SW-300412"
+      ],
+      [
+       "LE-?????",
+       "VAULT-3",
+       "NULL"
+      ]
+     ],
+     "highlightRow": 1,
+     "caption": "A login with no door swipe."
+    }
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "A ==40 TB== transfer left Helios on ==2026-03-15==. Find the transfer and its approver, join the approver to their terminal logins that night, then prove the login came from ==a room with no matching badge swipe==.",
+  "facts": [
+   "A real login has a badge swipe by the same emp_id, in the same room, on the same date.",
+   "date(logged_at) strips the time from a timestamp.",
+   "Normal transfers are under 6 TB."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Find the transfer",
+   "goal": "Find the oversized transfer and who approved it.",
+   "expectedShape": [
+    "transfer_id",
+    "approver_id",
+    "size_tb",
+    "destination",
+    "approved_at"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 20,
+    "contains": [
+     "TX-7741",
+     "E-0102"
+    ]
+   },
+   "canonicalSql": "SELECT transfer_id, approver_id, size_tb, destination, approved_at FROM transfer_approvals ORDER BY size_tb DESC LIMIT 5",
+   "hints": [
+    "Sort transfer_approvals by size_tb, largest first.",
+    "ORDER BY size_tb DESC LIMIT 5"
+   ],
+   "unlocksTables": [
+    "login_events"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "Where was the approver?",
+   "goal": "Join the transfer to the approver's terminal logins on 2026-03-15.",
+   "expectedShape": [
+    "transfer_id",
+    "event_id",
+    "room",
+    "terminal",
+    "logged_at"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 40,
+    "contains": [
+     "LE-90417",
+     "VAULT-3"
+    ]
+   },
+   "canonicalSql": "SELECT t.transfer_id, l.event_id, l.room, l.terminal, l.logged_at FROM transfer_approvals t JOIN login_events l ON l.emp_id = t.approver_id WHERE t.transfer_id = 'TX-7741' AND date(l.logged_at) = '2026-03-15'",
+   "hints": [
+    "JOIN login_events ON login_events.emp_id = transfer_approvals.approver_id.",
+    "Filter to transfer_id = 'TX-7741' and date(logged_at) = '2026-03-15'."
+   ],
+   "unlocksTables": [
+    "badge_swipes"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "No swipe, no person",
+   "goal": "List the approver's logins that have no badge swipe in the same room on the same date.",
+   "expectedShape": [
+    "event_id",
+    "emp_id",
+    "room",
+    "logged_at",
+    "swipe_id"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 15,
+    "contains": [
+     "LE-90417"
+    ]
+   },
+   "canonicalSql": "SELECT l.event_id, l.emp_id, l.room, l.logged_at, s.swipe_id FROM login_events l LEFT JOIN badge_swipes s ON s.emp_id = l.emp_id AND s.room = l.room AND date(s.swiped_at) = date(l.logged_at) WHERE s.swipe_id IS NULL",
+   "hints": [
+    "LEFT JOIN badge_swipes on emp_id, room and date.",
+    "Keep only rows WHERE s.swipe_id IS NULL."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [
+  {
+   "checkpoint": "cp2",
+   "steps": [
+    {
+     "text": "JOIN glues two tables row by row. ON says which columns must match.",
+     "ghostSql": "SELECT t.transfer_id, l.event_id, l.room, l.logged_at\nFROM transfer_approvals t\nJOIN login_events l ON l.emp_id = t.approver_id",
+     "circle": "JOIN"
+    },
+    {
+     "text": "Short aliases (t, l) save typing on a phone.",
+     "ghostSql": "WHERE t.transfer_id = 'TX-7741'",
+     "circle": "WHERE"
+    }
+   ]
+  }
+ ],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_urgent",
+   "message": "Find the transfer first. Largest size_tb."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "Priya? She's on leave in Lisbon. login_events is open, check where 'she' was."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "VAULT-3"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_calm",
+   "message": "VAULT-3 requires a physical badge. I have asked Marcus to release badge_swipes."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_stressed",
+   "message": "Three logins, zero door swipes. Nobody was in that room. Something cloned her ID."
+  },
+  {
+   "when": {
+    "type": "noise_above",
+    "value": "40"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_thinking",
+   "message": "Joins without filters are loud. Add a WHERE."
+  }
+ ],
+ "accusation": {
+  "prompt": "Which identity did the Chameleon clone?",
+  "culprit": "E-0102",
+  "decoys": [
+   "E-0417",
+   "E-0033",
+   "E-0150"
+  ],
+  "evidenceValue": "LE-90417"
+ },
+ "debrief": {
+  "stamp": "stamp_tamper_detected",
+  "badge": "JOIN",
+  "text": "Priya Raman never entered VAULT-3. An agent is cloning employee identities. Call it the Chameleon."
+ }
+}

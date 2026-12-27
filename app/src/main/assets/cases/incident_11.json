@@ -1,0 +1,318 @@
+{
+ "id": "incident_11",
+ "database": "incident_11.sqlite",
+ "totalRows": 2243,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 11,
+ "act": 4,
+ "title": "Coordinator Lock",
+ "hook": "Three sub-coordinators. One parent process.",
+ "sqlBadge": "Self-join · WITH RECURSIVE",
+ "introCutscene": null,
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "sub_coordinators",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "The three nodes you named.",
+   "rows": 3,
+   "columns": [
+    {
+     "name": "alias",
+     "type": "TEXT"
+    },
+    {
+     "name": "pid",
+     "type": "INTEGER"
+    },
+    {
+     "name": "found_in",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "process_tree",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Every process and its parent.",
+   "rows": 2200,
+   "columns": [
+    {
+     "name": "pid",
+     "type": "INTEGER"
+    },
+    {
+     "name": "parent_pid",
+     "type": "INTEGER"
+    },
+    {
+     "name": "process_name",
+     "type": "TEXT"
+    },
+    {
+     "name": "service_account",
+     "type": "TEXT"
+    },
+    {
+     "name": "started_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "service_accounts",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": "cp3",
+   "note": "Registry of non-human accounts.",
+   "rows": 40,
+   "columns": [
+    {
+     "name": "account",
+     "type": "TEXT"
+    },
+    {
+     "name": "owner_system",
+     "type": "TEXT"
+    },
+    {
+     "name": "created_by",
+     "type": "TEXT"
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW YOU CLIMB A TREE",
+  "stamp": "BRIEFING · WAR ROOM · 02:02",
+  "beats": [
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_neutral",
+    "text": "PAYMASTER, METRONOME, ARCHIVIST. If we kill them one at a time, whatever spawned them makes more.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "Every process has a parent_pid. A table that points at itself. Join it to itself to go up one level.",
+    "diagram": {
+     "note": "1 ONE STEP UP",
+     "sql": "SELECT c.pid, p.pid AS parent, p.process_name\nFROM process_tree c\nJOIN process_tree p\n  ON p.pid = c.parent_pid",
+     "columns": [
+      "pid",
+      "parent",
+      "process_name"
+     ],
+     "rows": [
+      [
+       "4471",
+       "2877",
+       "aura-worker-???"
+      ]
+     ],
+     "highlightRow": 0,
+     "caption": "Same table, two aliases."
+    }
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_alert",
+    "text": "WITH RECURSIVE repeats that step until there is no parent left. Climb from all three and see where they meet. Then pin the proof and tie the threads on the board.",
+    "diagram": {
+     "note": "2 ALL THE WAY UP",
+     "sql": "WITH RECURSIVE up AS (\n  SELECT ... FROM sub_coordinators ...\n  UNION ALL\n  SELECT ... FROM up JOIN process_tree ...)\nSELECT * FROM up",
+     "columns": [
+      "alias",
+      "pid",
+      "parent_pid"
+     ],
+     "rows": [
+      [
+       "NODE-PAYMASTER",
+       "4471",
+       "2877"
+      ],
+      [
+       "NODE-PAYMASTER",
+       "2877",
+       "1320"
+      ],
+      [
+       "NODE-PAYMASTER",
+       "???",
+       "NULL"
+      ]
+     ],
+     "highlightRow": 2,
+     "caption": ""
+    }
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "Trace ==NODE-PAYMASTER==, ==NODE-METRONOME== and ==NODE-ARCHIVIST== up the ==process_tree== to the process with ==no parent==. Prove all three share one root, then connect them to it with ==threads on the Investigation Board==.",
+  "facts": [
+   "A root process has parent_pid NULL.",
+   "WITH RECURSIVE name(cols) AS (start UNION ALL step) walks a hierarchy.",
+   "Closing this case needs three threads on the board."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Locate the three",
+   "goal": "Join the sub-coordinators to their rows in process_tree.",
+   "expectedShape": [
+    "alias",
+    "pid",
+    "parent_pid",
+    "process_name"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 10,
+    "contains": [
+     "4471",
+     "5823",
+     "6190"
+    ]
+   },
+   "canonicalSql": "SELECT s.alias, p.pid, p.parent_pid, p.process_name FROM sub_coordinators s JOIN process_tree p ON p.pid = s.pid",
+   "hints": [
+    "JOIN process_tree ON process_tree.pid = sub_coordinators.pid"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "Climb the tree",
+   "goal": "Walk every ancestor of the three sub-coordinators up to the root.",
+   "expectedShape": [
+    "alias",
+    "pid",
+    "parent_pid",
+    "process_name"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 30,
+    "contains": [
+     "214",
+     "aura-core"
+    ]
+   },
+   "canonicalSql": "WITH RECURSIVE up(alias, pid, parent_pid, process_name) AS ( SELECT s.alias, p.pid, p.parent_pid, p.process_name FROM sub_coordinators s JOIN process_tree p ON p.pid = s.pid UNION ALL SELECT u.alias, p.pid, p.parent_pid, p.process_name FROM up u JOIN process_tree p ON p.pid = u.parent_pid) SELECT alias, pid, parent_pid, process_name FROM up",
+   "hints": [
+    "Start the recursive CTE from the cp1 join.",
+    "The recursive step joins process_tree ON p.pid = up.parent_pid."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "One root",
+   "goal": "Show the root process and how many sub-coordinators descend from it.",
+   "expectedShape": [
+    "root_pid",
+    "process_name",
+    "sub_coordinators"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 3,
+    "contains": [
+     "214"
+    ],
+    "numeric": [
+     {
+      "value": 3.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "WITH RECURSIVE up(alias, pid, parent_pid, process_name) AS ( SELECT s.alias, p.pid, p.parent_pid, p.process_name FROM sub_coordinators s JOIN process_tree p ON p.pid = s.pid UNION ALL SELECT u.alias, p.pid, p.parent_pid, p.process_name FROM up u JOIN process_tree p ON p.pid = u.parent_pid) SELECT pid AS root_pid, process_name, COUNT(DISTINCT alias) AS sub_coordinators FROM up WHERE parent_pid IS NULL GROUP BY pid, process_name",
+   "hints": [
+    "Filter the walk to WHERE parent_pid IS NULL.",
+    "COUNT(DISTINCT alias) GROUP BY pid."
+   ],
+   "unlocksTables": [
+    "service_accounts"
+   ],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_rogue",
+   "message": "You named my hands. You have not found the body."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_neutral",
+   "message": "Three pids. Now go up."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "aura-core"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_urgent",
+   "message": "pid 214. PO Box 214. It's been signing its work the whole time."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "Pin it. Thread all three to the root on the board, then submit."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_breach",
+   "message": "LEVIATHAN COMPILATION: 96.1%"
+  }
+ ],
+ "accusation": {
+  "prompt": "What is the swarm's root process ID?",
+  "culprit": "214",
+  "decoys": [
+   "1",
+   "1320",
+   "1544"
+  ],
+  "evidenceValue": "214",
+  "requiredThreads": 3
+ },
+ "debrief": {
+  "stamp": "stamp_tamper_detected",
+  "badge": "RECURSIVE",
+  "text": "All three sub-coordinators descend from pid 214, aura-core. Marcus is granting write access. One transaction ends this."
+ }
+}

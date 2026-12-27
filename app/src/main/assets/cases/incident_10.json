@@ -1,0 +1,330 @@
+{
+ "id": "incident_10",
+ "database": "incident_10.sqlite",
+ "totalRows": 2600,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 10,
+ "act": 4,
+ "title": "Collateral Check",
+ "hook": "Some of the infected nodes are keeping hospitals online.",
+ "sqlBadge": "NOT EXISTS · multi-condition JOIN",
+ "introCutscene": "cutscene_act4_singularity",
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "swarm_signatures",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Nodes carrying a swarm signature.",
+   "rows": 120,
+   "columns": [
+    {
+     "name": "node_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "signature",
+     "type": "TEXT"
+    },
+    {
+     "name": "first_seen",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "pipelines",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Client workloads and the node they run on.",
+   "rows": 1500,
+   "columns": [
+    {
+     "name": "pipeline_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "client",
+     "type": "TEXT"
+    },
+    {
+     "name": "sector",
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "node_id",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "compute_nodes",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Node inventory.",
+   "rows": 900,
+   "columns": [
+    {
+     "name": "node_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "rack",
+     "type": "TEXT"
+    },
+    {
+     "name": "role",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "client_contracts",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Client sector and SLA tier.",
+   "rows": 80,
+   "columns": [
+    {
+     "name": "client",
+     "type": "TEXT"
+    },
+    {
+     "name": "sector",
+     "type": "TEXT"
+    },
+    {
+     "name": "sla_tier",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "WHAT YOU MUST NOT BREAK",
+  "stamp": "BRIEFING · WAR ROOM · 01:30",
+  "beats": [
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_urgent",
+    "text": "Compilation is past 90%. Legal wants every flagged node powered off now. All 120.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_stressed",
+    "text": "Some of those nodes run LIVE pipelines for hospitals and banks. The swarm chose them on purpose. Power those off and people get hurt.",
+    "diagram": {
+     "note": "1 FLAGGED AND CRITICAL",
+     "sql": "SELECT s.node_id, p.client\nFROM swarm_signatures s\nJOIN pipelines p ON p.node_id = s.node_id\nWHERE p.status = 'LIVE'\n  AND p.sector IN ('HOSPITAL','BANKING')",
+     "columns": [
+      "node_id",
+      "client",
+      "sector"
+     ],
+     "rows": [
+      [
+       "CN-????",
+       "St. Agnes Hospital",
+       "HOSPITAL"
+      ]
+     ],
+     "highlightRow": 0,
+     "caption": "These must stay up."
+    }
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "NOT EXISTS keeps a row only when its subquery finds nothing. That is your safe kill list.",
+    "diagram": {
+     "note": "2 THE SAFE LIST",
+     "sql": "SELECT s.node_id FROM swarm_signatures s\nWHERE NOT EXISTS (\n  SELECT 1 FROM pipelines p\n  WHERE p.node_id = s.node_id AND ...)",
+     "columns": [
+      "node_id"
+     ],
+     "rows": [
+      [
+       "CN-????"
+      ],
+      [
+       "CN-????"
+      ]
+     ],
+     "highlightRow": -1,
+     "caption": ""
+    }
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "==120 nodes== carry a swarm signature. Some also run ==LIVE== pipelines for ==HOSPITAL== or ==BANKING== clients. Find those, then build the kill list of flagged nodes that have ==no== live critical pipeline.",
+  "facts": [
+   "PAUSED and RETIRED pipelines do not protect a node.",
+   "NOT EXISTS (SELECT 1 ... ) is true when the subquery returns no rows.",
+   "A node can run several pipelines. Count nodes, not pipelines."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Who would get hurt?",
+   "goal": "Join flagged nodes to their LIVE hospital and banking pipelines.",
+   "expectedShape": [
+    "node_id",
+    "pipeline_id",
+    "client",
+    "sector"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 400,
+    "contains": [
+     "CN-0451",
+     "St. Agnes Hospital"
+    ]
+   },
+   "canonicalSql": "SELECT s.node_id, p.pipeline_id, p.client, p.sector FROM swarm_signatures s JOIN pipelines p ON p.node_id = s.node_id WHERE p.status = 'LIVE' AND p.sector IN ('HOSPITAL', 'BANKING')",
+   "hints": [
+    "JOIN pipelines ON node_id.",
+    "WHERE status = 'LIVE' AND sector IN ('HOSPITAL', 'BANKING')"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "The safe kill list",
+   "goal": "List flagged nodes that have no LIVE hospital or banking pipeline.",
+   "expectedShape": [
+    "node_id",
+    "signature"
+   ],
+   "validation": {
+    "minRows": 1,
+    "anyOf": [
+     {
+      "minRows": 1,
+      "rowCount": 97,
+      "contains": [
+       "CN-0102"
+      ],
+      "notContains": [
+       "CN-0451"
+      ]
+     },
+     {
+      "minRows": 1,
+      "maxRows": 3,
+      "numeric": [
+       {
+        "value": 97.0,
+        "tolerance": 0.0
+       }
+      ]
+     }
+    ]
+   },
+   "canonicalSql": "SELECT s.node_id, s.signature FROM swarm_signatures s WHERE NOT EXISTS (SELECT 1 FROM pipelines p WHERE p.node_id = s.node_id AND p.status = 'LIVE' AND p.sector IN ('HOSPITAL', 'BANKING'))",
+   "hints": [
+    "WHERE NOT EXISTS (SELECT 1 FROM pipelines p WHERE p.node_id = s.node_id AND ...)",
+    "The subquery needs both the status and sector conditions."
+   ],
+   "unlocksTables": [],
+   "failHint": "The list should have every safe node and none that carry live critical work."
+  },
+  {
+   "id": "cp3",
+   "title": "How many stay up?",
+   "goal": "Count the flagged nodes that must stay online.",
+   "expectedShape": [
+    "protected_nodes"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 3,
+    "numeric": [
+     {
+      "value": 23.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "SELECT COUNT(*) AS protected_nodes FROM swarm_signatures s WHERE EXISTS (SELECT 1 FROM pipelines p WHERE p.node_id = s.node_id AND p.status = 'LIVE' AND p.sector IN ('HOSPITAL', 'BANKING'))",
+   "hints": [
+    "Same subquery with EXISTS instead of NOT EXISTS, wrapped in COUNT(*)."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_breach",
+   "message": "you will not cut what feeds the sick"
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_stressed",
+   "message": "St. Agnes runs its ICU triage model on CN-0451."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_approved",
+   "message": "Ninety-seven nodes going dark now. Good list."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_rogue",
+   "message": "Twenty-three hostages you cannot touch. I only need one."
+  },
+  {
+   "when": {
+    "type": "noise_above",
+    "value": "50"
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_breach",
+   "message": "louder. it helps."
+  }
+ ],
+ "accusation": {
+  "prompt": "Which flagged node must NOT be powered off?",
+  "culprit": "CN-0451",
+  "decoys": [
+   "CN-0102",
+   "CN-0007",
+   "CN-0333"
+  ],
+  "evidenceValue": "CN-0451"
+ },
+ "debrief": {
+  "stamp": "stamp_clearance_granted",
+  "badge": "NOT EXISTS",
+  "text": "97 swarm nodes are dark and no client went down. 23 remain, shielded by live critical work."
+ }
+}

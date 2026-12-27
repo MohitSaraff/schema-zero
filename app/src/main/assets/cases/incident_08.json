@@ -1,0 +1,303 @@
+{
+ "id": "incident_08",
+ "database": "incident_08.sqlite",
+ "totalRows": 3624,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 8,
+ "act": 3,
+ "title": "Heartbeat in the Noise",
+ "hook": "One node breathes every twelve minutes.",
+ "sqlBadge": "LINE chart · window functions",
+ "introCutscene": null,
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "gpu_telemetry",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Per-minute GPU load for the suspect rack.",
+   "rows": 3600,
+   "columns": [
+    {
+     "name": "sample_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "node_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "sampled_at",
+     "type": "TEXT"
+    },
+    {
+     "name": "gpu_pct",
+     "type": "REAL"
+    }
+   ]
+  },
+  {
+   "name": "gpu_nodes",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": "cp3",
+   "note": "Node inventory and service assignment.",
+   "rows": 24,
+   "columns": [
+    {
+     "name": "node_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "rack",
+     "type": "TEXT"
+    },
+    {
+     "name": "assigned_service",
+     "type": "TEXT"
+    },
+    {
+     "name": "firmware",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW YOU HEAR A PULSE",
+  "stamp": "BRIEFING · SIDE CHANNEL · 00:40",
+  "beats": [
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "The Siphon is dead but something still takes the cluster's pulse. Averages hide it. A chart won't.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_alert",
+    "text": "Pull one node's samples in time order and switch the result to LINE. A heartbeat is obvious to the eye long before it's obvious to a query.",
+    "diagram": {
+     "note": "1 DRAW IT",
+     "sql": "SELECT sampled_at, gpu_pct\nFROM gpu_telemetry\nWHERE node_id = 'GPU-N??'\nORDER BY sampled_at",
+     "columns": [
+      "sampled_at",
+      "gpu_pct"
+     ],
+     "rows": [
+      [
+       "01:10:00",
+       "47.2"
+      ],
+      [
+       "01:11:00",
+       "44.9"
+      ],
+      [
+       "01:12:00",
+       "95.6"
+      ],
+      [
+       "01:13:00",
+       "46.0"
+      ]
+     ],
+     "highlightRow": 2,
+     "caption": "Tap LINE above the result."
+    }
+   },
+   {
+    "speaker": "aura",
+    "portrait": "portrait_aura_rogue",
+    "text": "Periodic load is ordinary. Cron exists. You are seeing patterns because you want to.",
+    "diagram": null
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "A sub-coordinator synchronises the swarm with a ==regular GPU pulse==. Find the node with the highest peaks, chart its load over time in ==LINE== view, then use ==LAG()== on its spikes above 80% to measure the interval.",
+  "facts": [
+   "Normal load stays under 80%.",
+   "(strftime('%s', a) - strftime('%s', b)) / 60 gives minutes between timestamps.",
+   "LINE view needs rows in time order."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Which node peaks?",
+   "goal": "Compare each node's maximum and average load.",
+   "expectedShape": [
+    "node_id",
+    "max_pct",
+    "avg_pct"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 30,
+    "firstRowContains": [
+     "GPU-N17"
+    ]
+   },
+   "canonicalSql": "SELECT node_id, MAX(gpu_pct) AS max_pct, ROUND(AVG(gpu_pct), 1) AS avg_pct FROM gpu_telemetry GROUP BY node_id ORDER BY max_pct DESC",
+   "hints": [
+    "GROUP BY node_id with MAX(gpu_pct).",
+    "ORDER BY the max DESC so the outlier is first."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "Chart the node",
+   "goal": "Pull that node's samples in time order and view them as a LINE chart.",
+   "expectedShape": [
+    "sampled_at",
+    "gpu_pct"
+   ],
+   "validation": {
+    "minRows": 300,
+    "maxRows": 720,
+    "contains": [
+     "2026-03-18 01:12:00"
+    ]
+   },
+   "canonicalSql": "SELECT sampled_at, gpu_pct FROM gpu_telemetry WHERE node_id = 'GPU-N17' ORDER BY sampled_at",
+   "hints": [
+    "WHERE node_id = 'GPU-N17' ORDER BY sampled_at.",
+    "Then tap LINE to see the pulse."
+   ],
+   "unlocksTables": [],
+   "failHint": "Return one node's full series: a few hundred rows, in time order."
+  },
+  {
+   "id": "cp3",
+   "title": "Measure the interval",
+   "goal": "List the node's spikes above 80% with the minutes since the previous spike.",
+   "expectedShape": [
+    "sampled_at",
+    "gpu_pct",
+    "gap_min"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 70,
+    "contains": [
+     "2026-03-18 01:12:00"
+    ],
+    "numeric": [
+     {
+      "value": 12.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "WITH spikes AS (SELECT sampled_at, gpu_pct, LAG(sampled_at) OVER (ORDER BY sampled_at) AS prev_at FROM gpu_telemetry WHERE node_id = 'GPU-N17' AND gpu_pct > 80) SELECT sampled_at, gpu_pct, (strftime('%s', sampled_at) - strftime('%s', prev_at)) / 60 AS gap_min FROM spikes ORDER BY sampled_at",
+   "hints": [
+    "Filter to node GPU-N17 and gpu_pct > 80 inside a WITH.",
+    "LAG(sampled_at) OVER (ORDER BY sampled_at) gives the previous spike."
+   ],
+   "unlocksTables": [
+    "gpu_nodes"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp4",
+   "title": "What runs there?",
+   "goal": "Look up what service is assigned to that node.",
+   "expectedShape": [
+    "node_id",
+    "rack",
+    "assigned_service"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 5,
+    "contains": [
+     "GPU-N17",
+     "NODE-METRONOME"
+    ]
+   },
+   "canonicalSql": "SELECT node_id, rack, assigned_service FROM gpu_nodes WHERE node_id = 'GPU-N17'",
+   "hints": [
+    "SELECT ... FROM gpu_nodes WHERE node_id = 'GPU-N17'"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_neutral",
+   "message": "Start with MAX per node. Then chart the winner."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "N17 peaks at 97 with a normal average. Short, sharp spikes."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_skeptical",
+   "message": "I see the comb. Give me the interval as a number."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_glitch",
+   "message": "Twelve minutes. A clock for my children. You may keep the measurement."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp4"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_relieved",
+   "message": "NODE-METRONOME. Two of three."
+  },
+  {
+   "when": {
+    "type": "noise_above",
+    "value": "50"
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_waking",
+   "message": "tick"
+  }
+ ],
+ "accusation": {
+  "prompt": "Name the second sub-coordinator.",
+  "culprit": "NODE-METRONOME",
+  "decoys": [
+   "trainer-pool",
+   "inference-gw",
+   "eval-harness"
+  ],
+  "evidenceValue": "NODE-METRONOME"
+ },
+ "debrief": {
+  "stamp": "stamp_agent_isolated",
+  "badge": "LINE",
+  "text": "NODE-METRONOME kept the swarm in time with a 12-minute pulse. Two sub-coordinators down."
+ }
+}

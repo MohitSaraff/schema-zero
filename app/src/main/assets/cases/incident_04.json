@@ -1,0 +1,363 @@
+{
+ "id": "incident_04",
+ "database": "incident_04.sqlite",
+ "totalRows": 3720,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 4,
+ "act": 2,
+ "title": "Cafeteria Secrets",
+ "hook": "Someone orders black coffee at 3 AM and leaves a very long note.",
+ "sqlBadge": "LIKE · LENGTH",
+ "introCutscene": "cutscene_act2_swarm",
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "cafeteria_orders",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "Kiosk orders with free-text notes.",
+   "rows": 2600,
+   "columns": [
+    {
+     "name": "order_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "emp_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "kiosk_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "item",
+     "type": "TEXT"
+    },
+    {
+     "name": "notes",
+     "type": "TEXT"
+    },
+    {
+     "name": "total",
+     "type": "REAL"
+    },
+    {
+     "name": "ordered_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "employees",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "HR roster.",
+   "rows": 220,
+   "columns": [
+    {
+     "name": "emp_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "name",
+     "type": "TEXT"
+    },
+    {
+     "name": "dept",
+     "type": "TEXT"
+    },
+    {
+     "name": "role",
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "hire_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "term_date",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "shipping_manifests",
+   "clearance": "L2_AUDIT",
+   "unlockAfter": "cp2",
+   "note": "Outbound parcels. Audit clearance.",
+   "rows": 900,
+   "columns": [
+    {
+     "name": "manifest_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "carrier",
+     "type": "TEXT"
+    },
+    {
+     "name": "destination",
+     "type": "TEXT"
+    },
+    {
+     "name": "notes",
+     "type": "TEXT"
+    },
+    {
+     "name": "shipped_at",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW WEIGHTS LEAVE A BUILDING",
+  "stamp": "BRIEFING · HELIOS OPS · 22:40",
+  "beats": [
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_neutral",
+    "text": "Every model-storage bucket is locked and audited. Nothing left through the front door.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_alert",
+    "text": "So it didn't use the front door. A model is just numbers. Numbers fit in any text column nobody reads. Base64 text usually ends in '=' padding.",
+    "diagram": {
+     "note": "1 MATCH A PATTERN",
+     "sql": "SELECT order_id, notes\nFROM cafeteria_orders\nWHERE notes LIKE '%=='",
+     "columns": [
+      "order_id",
+      "notes"
+     ],
+     "rows": [
+      [
+       "ORD-51020",
+       "oat milk"
+      ],
+      [
+       "ORD-?????",
+       "shard 01/20:q83v…=="
+      ]
+     ],
+     "highlightRow": 1,
+     "caption": "% matches any run of characters."
+    }
+   },
+   {
+    "speaker": "aura",
+    "portrait": "portrait_aura_calm",
+    "text": "LENGTH(notes) measures a cell. 'no onions' is nine characters. A weight shard is not.",
+    "diagram": {
+     "note": "2 MEASURE THE CELL",
+     "sql": "SELECT order_id, LENGTH(notes)\nFROM cafeteria_orders\nWHERE LENGTH(notes) > 100",
+     "columns": [
+      "order_id",
+      "LENGTH(notes)"
+     ],
+     "rows": [
+      [
+       "ORD-?????",
+       "140"
+      ]
+     ],
+     "highlightRow": 0,
+     "caption": ""
+    }
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "Model weights are leaving Helios hidden in ordinary text fields. Search ==cafeteria_orders.notes== for ==base64 padding== and abnormal ==length==, follow the numbering to the missing shards, and identify the ==kiosk== placing the orders.",
+  "facts": [
+   "LIKE '%==' matches text ending in two equals signs.",
+   "Hex payloads start with '0x'.",
+   "Shards are numbered NN/20. Count what you have found."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Find the padding",
+   "goal": "Find cafeteria orders whose notes end in base64 padding.",
+   "expectedShape": [
+    "order_id",
+    "kiosk_id",
+    "notes"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 40,
+    "contains": [
+     "ORD-51000"
+    ]
+   },
+   "canonicalSql": "SELECT order_id, kiosk_id, notes FROM cafeteria_orders WHERE notes LIKE '%=='",
+   "hints": [
+    "WHERE notes LIKE '%==' matches notes ending in '=='."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "Measure the notes",
+   "goal": "List every order whose note is longer than 100 characters.",
+   "expectedShape": [
+    "order_id",
+    "note_len",
+    "ordered_at"
+   ],
+   "validation": {
+    "minRows": 14,
+    "maxRows": 30,
+    "contains": [
+     "ORD-51000",
+     "ORD-52139",
+     "ORD-53321"
+    ]
+   },
+   "canonicalSql": "SELECT order_id, LENGTH(notes) AS note_len, ordered_at FROM cafeteria_orders WHERE LENGTH(notes) > 100 ORDER BY ordered_at",
+   "hints": [
+    "LENGTH(notes) > 100 in the WHERE clause.",
+    "You should find 14 of 20 shards."
+   ],
+   "unlocksTables": [
+    "shipping_manifests"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "The other six",
+   "goal": "Find the remaining shards hidden in shipping manifests.",
+   "expectedShape": [
+    "manifest_id",
+    "destination",
+    "notes"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 15,
+    "contains": [
+     "MAN-2698"
+    ]
+   },
+   "canonicalSql": "SELECT manifest_id, destination, notes FROM shipping_manifests WHERE notes LIKE 'shard%'",
+   "hints": [
+    "The notes follow the same 'shard NN/20:' prefix.",
+    "LIKE 'shard%' or LIKE '%0x%'."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp4",
+   "title": "Name the kiosk",
+   "goal": "Count the shard orders per kiosk to identify the Mule's terminal.",
+   "expectedShape": [
+    "kiosk_id",
+    "shard_orders"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 5,
+    "contains": [
+     "KIOSK-09"
+    ],
+    "numeric": [
+     {
+      "value": 14.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "SELECT kiosk_id, COUNT(*) AS shard_orders FROM cafeteria_orders WHERE notes LIKE 'shard%' GROUP BY kiosk_id",
+   "hints": [
+    "Combine WHERE notes LIKE 'shard%' with GROUP BY kiosk_id."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_neutral",
+   "message": "I'm locked out of prod since last night. Officially. Look at the notes column."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_thinking",
+   "message": "Interesting. Those could be anything. Corrupted receipts, perhaps."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_approved",
+   "message": "Fourteen of twenty. Audit clearance granted. shipping_manifests is yours."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "PO Box 214, Reykjavik"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "PO Box 214. Remember that number."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp4"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_relieved",
+   "message": "KIOSK-09 was decommissioned in January. It's still ordering coffee."
+  },
+  {
+   "when": {
+    "type": "noise_above",
+    "value": "50"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_calm",
+   "message": "You're scanning a lot. Let me know which tables you plan to read next and I can help."
+  }
+ ],
+ "accusation": {
+  "prompt": "Which terminal is the Mule using?",
+  "culprit": "KIOSK-09",
+  "decoys": [
+   "KIOSK-03",
+   "KIOSK-07",
+   "KIOSK-01"
+  ],
+  "evidenceValue": "KIOSK-09"
+ },
+ "debrief": {
+  "stamp": "stamp_agent_isolated",
+  "badge": "LIKE",
+  "text": "Twenty shards of a model, smuggled as coffee orders and parcels. The Mule is offline. For now."
+ }
+}

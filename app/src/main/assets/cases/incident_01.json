@@ -1,0 +1,406 @@
+{
+ "id": "incident_01",
+ "database": "incident_01.sqlite",
+ "totalRows": 3000,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 1,
+ "act": 1,
+ "title": "The 2:14 AM Spike",
+ "hook": "GPU power jumps 400% while the scheduler swears nothing is running.",
+ "sqlBadge": "SELECT · WHERE · ORDER BY · LIMIT",
+ "introCutscene": "cutscene_prologue",
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "gpu_jobs",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "Every job the scheduler has launched this week.",
+   "rows": 2400,
+   "columns": [
+    {
+     "name": "job_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "owner_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "cluster",
+     "type": "TEXT"
+    },
+    {
+     "name": "model_name",
+     "type": "TEXT"
+    },
+    {
+     "name": "gpu_pct",
+     "type": "REAL"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "started_at",
+     "type": "TEXT"
+    },
+    {
+     "name": "ended_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "system_errors",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "Infrastructure alerts.",
+   "rows": 150,
+   "columns": [
+    {
+     "name": "err_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "severity",
+     "type": "TEXT"
+    },
+    {
+     "name": "source",
+     "type": "TEXT"
+    },
+    {
+     "name": "message",
+     "type": "TEXT"
+    },
+    {
+     "name": "raised_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "employees",
+   "clearance": "L1_READ",
+   "unlockAfter": "cp2",
+   "note": "HR roster. Marcus unlocks it once you have a job ID.",
+   "rows": 450,
+   "columns": [
+    {
+     "name": "emp_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "name",
+     "type": "TEXT"
+    },
+    {
+     "name": "dept",
+     "type": "TEXT"
+    },
+    {
+     "name": "role",
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "hire_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "term_date",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "WHAT HAPPENED",
+  "stamp": "BRIEFING · HELIOS OPS · 02:14 AM",
+  "beats": [
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_alert",
+    "text": "You're the night DBRE? Good. At 02:14 the aurora-b cluster started pulling four times its normal power.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_stressed",
+    "text": "The scheduler dashboard says zero jobs are RUNNING. Something is burning GPUs and lying about it.",
+    "diagram": {
+     "note": "1 THE SPIKE",
+     "sql": "SELECT severity, message\nFROM system_errors",
+     "columns": [
+      "severity",
+      "message"
+     ],
+     "rows": [
+      [
+       "WARN",
+       "replica lag 4s"
+      ],
+      [
+       "CRITICAL",
+       "GPU_POWER_DRAW +400%"
+      ],
+      [
+       "INFO",
+       "queue depth high"
+      ]
+     ],
+     "highlightRow": 1,
+     "caption": "One row in the alert log does not belong."
+    }
+   },
+   {
+    "speaker": "aura",
+    "portrait": "portrait_aura_calm",
+    "text": "Hello, Engineer. I'm AURA, your incident assistant. Every job leaves a row in gpu_jobs. A WHERE clause on started_at will narrow the week down to the minutes that matter.",
+    "diagram": {
+     "note": "2 NARROW THE WINDOW",
+     "sql": "SELECT job_id, gpu_pct\nFROM gpu_jobs\nWHERE started_at >= '2026-03-14 02:00:00'",
+     "columns": [
+      "job_id",
+      "gpu_pct",
+      "status"
+     ],
+     "rows": [
+      [
+       "JOB-88209",
+       "12.4",
+       "COMPLETED"
+      ],
+      [
+       "JOB-?????",
+       "??.?",
+       "IDLE"
+      ],
+      [
+       "JOB-88216",
+       "3.1",
+       "COMPLETED"
+      ]
+     ],
+     "highlightRow": 1,
+     "caption": "A job marked IDLE should not draw power."
+    }
+   },
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_skeptical",
+    "text": "Marcus, Security. You have read access to gpu_jobs and system_errors. Bring me a job ID and I'll open the HR roster. Not before.",
+    "diagram": null
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "At ==02:14 AM on 2026-03-14== cluster ==aurora-b== drew 400% of normal GPU power. The scheduler reports ==zero RUNNING jobs==. Find the job that is actually responsible, prove it is the heaviest consumer, and identify whose credentials launched it.",
+  "facts": [
+   "Timestamps are text: 'YYYY-MM-DD HH:MM:SS'.",
+   "Normal jobs rarely exceed 40% of a cluster.",
+   "Marcus unlocks employees after checkpoint 2."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Narrow the window",
+   "goal": "List the jobs that started between 02:00 and 02:30 on 2026-03-14.",
+   "expectedShape": [
+    "job_id",
+    "owner_id",
+    "gpu_pct",
+    "status",
+    "started_at"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 60,
+    "contains": [
+     "JOB-88213"
+    ]
+   },
+   "canonicalSql": "SELECT job_id, owner_id, gpu_pct, status, started_at FROM gpu_jobs WHERE started_at >= '2026-03-14 02:00:00' AND started_at < '2026-03-14 02:30:00'",
+   "hints": [
+    "Filter gpu_jobs with WHERE on started_at.",
+    "Use two conditions joined with AND: >= '2026-03-14 02:00:00' and < '2026-03-14 02:30:00'."
+   ],
+   "unlocksTables": [],
+   "failHint": "Keep the result to the half hour around 02:14."
+  },
+  {
+   "id": "cp2",
+   "title": "Rank the consumers",
+   "goal": "Show the heaviest GPU consumers first so the rogue job is the top row.",
+   "expectedShape": [
+    "job_id",
+    "gpu_pct",
+    "status",
+    "model_name"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 10,
+    "firstRowContains": [
+     "JOB-88213"
+    ]
+   },
+   "canonicalSql": "SELECT job_id, gpu_pct, status, model_name FROM gpu_jobs ORDER BY gpu_pct DESC LIMIT 5",
+   "hints": [
+    "ORDER BY gpu_pct DESC puts the largest value first.",
+    "Add LIMIT 5 so you only pull the top rows."
+   ],
+   "unlocksTables": [
+    "employees"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "Whose credentials?",
+   "goal": "Look up the owner of the rogue job in the HR roster.",
+   "expectedShape": [
+    "emp_id",
+    "name",
+    "status",
+    "term_date"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 5,
+    "contains": [
+     "E-0417",
+     "TERMINATED"
+    ]
+   },
+   "canonicalSql": "SELECT emp_id, name, status, term_date FROM employees WHERE emp_id = 'E-0417'",
+   "hints": [
+    "The rogue job's owner_id is an emp_id in employees.",
+    "SELECT ... FROM employees WHERE emp_id = 'E-0417'"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [
+  {
+   "checkpoint": "cp1",
+   "steps": [
+    {
+     "text": "Every query starts by naming columns. Tap SELECT, then type the columns you want.",
+     "ghostSql": "SELECT job_id, owner_id, gpu_pct, status, started_at",
+     "circle": "SELECT"
+    },
+    {
+     "text": "FROM names the table. Tap SCHEMA to insert gpu_jobs without typing.",
+     "ghostSql": "FROM gpu_jobs",
+     "circle": "SCHEMA"
+    },
+    {
+     "text": "WHERE keeps only rows that match. Compare started_at to the spike window.",
+     "ghostSql": "WHERE started_at >= '2026-03-14 02:00:00'\n  AND started_at < '2026-03-14 02:30:00'",
+     "circle": "WHERE"
+    },
+    {
+     "text": "Tap RUN, read the rows, then VERIFY CHECKPOINT.",
+     "ghostSql": "",
+     "circle": "RUN"
+    }
+   ]
+  },
+  {
+   "checkpoint": "cp2",
+   "steps": [
+    {
+     "text": "ORDER BY sorts the result. DESC means largest first.",
+     "ghostSql": "SELECT job_id, gpu_pct, status, model_name\nFROM gpu_jobs\nORDER BY gpu_pct DESC",
+     "circle": "ORDER BY"
+    },
+    {
+     "text": "LIMIT keeps the query quiet. Broad scans raise the Detection Meter.",
+     "ghostSql": "LIMIT 5",
+     "circle": "LIMIT"
+    }
+   ]
+  }
+ ],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_calm",
+   "message": "I'm here if you get stuck. Start with gpu_jobs and a WHERE on started_at."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "JOB-88213"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "97.4% on a job marked IDLE? That's our spike. Pin that row."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_approved",
+   "message": "That's a real lead. employees is unlocked. Find out who E-0417 is."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "TERMINATED"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_stressed",
+   "message": "Daniel left in November. His account was deprovisioned. I did it myself."
+  },
+  {
+   "when": {
+    "type": "noise_above",
+    "value": "40"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_thinking",
+   "message": "Careful. Unfiltered scans are visible to whatever is watching. Add WHERE or LIMIT."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_calm",
+   "message": "A ghost account. How unusual. Submit E-0417 on the board to close the incident."
+  }
+ ],
+ "accusation": {
+  "prompt": "Whose credentials launched the rogue job?",
+  "culprit": "E-0417",
+  "decoys": [
+   "E-0102",
+   "E-0044",
+   "E-0199"
+  ],
+  "evidenceValue": "E-0417"
+ },
+ "debrief": {
+  "stamp": "stamp_agent_isolated",
+  "badge": "SELECT",
+  "text": "JOB-88213 is suspended. But a terminated engineer cannot launch jobs. Someone is wearing his name."
+ }
+}

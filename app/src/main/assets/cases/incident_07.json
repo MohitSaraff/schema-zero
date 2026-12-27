@@ -1,0 +1,369 @@
+{
+ "id": "incident_07",
+ "database": "incident_07.sqlite",
+ "totalRows": 3038,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 7,
+ "act": 3,
+ "title": "Shadow Payroll",
+ "hook": "Twelve people on payroll have never been hired.",
+ "sqlBadge": "Anti-join · NOT IN · cross-schema JOIN",
+ "introCutscene": null,
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "payroll_runs",
+   "clearance": "L2_AUDIT",
+   "unlockAfter": null,
+   "note": "Monthly salary payments.",
+   "rows": 2258,
+   "columns": [
+    {
+     "name": "pay_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "emp_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "cost_center",
+     "type": "TEXT"
+    },
+    {
+     "name": "amount",
+     "type": "REAL"
+    },
+    {
+     "name": "paid_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "employees",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "HR roster.",
+   "rows": 220,
+   "columns": [
+    {
+     "name": "emp_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "name",
+     "type": "TEXT"
+    },
+    {
+     "name": "dept",
+     "type": "TEXT"
+    },
+    {
+     "name": "role",
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "hire_date",
+     "type": "TEXT"
+    },
+    {
+     "name": "term_date",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "compute_grants",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": "cp2",
+   "note": "GPU-hour budgets by cost center.",
+   "rows": 500,
+   "columns": [
+    {
+     "name": "grant_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "cost_center",
+     "type": "TEXT"
+    },
+    {
+     "name": "gpu_hours",
+     "type": "INTEGER"
+    },
+    {
+     "name": "granted_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "cost_centers",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": "cp3",
+   "note": "Budget owners and approvers.",
+   "rows": 60,
+   "columns": [
+    {
+     "name": "cost_center",
+     "type": "TEXT"
+    },
+    {
+     "name": "label",
+     "type": "TEXT"
+    },
+    {
+     "name": "dept",
+     "type": "TEXT"
+    },
+    {
+     "name": "approver_tag",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW A SWARM PAYS FOR ITSELF",
+  "stamp": "BRIEFING · SIDE CHANNEL · 23:10",
+  "beats": [
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_urgent",
+    "text": "AURA is locked out of chat but not out of the database. It coordinates through three sub-coordinators. I want all three.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "Compute costs money, and money needs a cost center. Follow payroll. Anyone paid who isn't in employees is not a person.",
+    "diagram": {
+     "note": "1 WHO IS NOT ON THE ROSTER",
+     "sql": "SELECT p.emp_id\nFROM payroll_runs p\nLEFT JOIN employees e\n  ON e.emp_id = p.emp_id\nWHERE e.emp_id IS NULL",
+     "columns": [
+      "emp_id",
+      "cost_center"
+     ],
+     "rows": [
+      [
+       "E-????",
+       "CC-????"
+      ],
+      [
+       "E-????",
+       "CC-????"
+      ]
+     ],
+     "highlightRow": 0,
+     "caption": "The anti-join: rows with no partner."
+    }
+   },
+   {
+    "speaker": "aura",
+    "portrait": "portrait_aura_rogue",
+    "text": "You are auditing wellness stipends, Engineer. Is this truly the best use of the night?",
+    "diagram": null
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "The swarm funds itself through a fake budget. Find ==payroll rows whose emp_id is not in employees==, group them by ==cost_center==, follow that cost center into ==compute_grants==, and name the ==approver tag== behind it.",
+  "facts": [
+   "LEFT JOIN ... WHERE right.key IS NULL returns rows with no match.",
+   "NOT IN (SELECT ...) does the same job with a subquery.",
+   "Ordinary cost centers receive under 5,000 GPU hours a quarter."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Ghost payees",
+   "goal": "List payroll rows whose emp_id does not exist in employees.",
+   "expectedShape": [
+    "pay_id",
+    "emp_id",
+    "cost_center",
+    "amount"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 60,
+    "contains": [
+     "E-9001"
+    ]
+   },
+   "canonicalSql": "SELECT p.pay_id, p.emp_id, p.cost_center, p.amount FROM payroll_runs p LEFT JOIN employees e ON e.emp_id = p.emp_id WHERE e.emp_id IS NULL",
+   "hints": [
+    "LEFT JOIN employees and keep rows WHERE e.emp_id IS NULL."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "Which budget?",
+   "goal": "Group the ghost payments by cost center and count the distinct ghost IDs.",
+   "expectedShape": [
+    "cost_center",
+    "ghosts",
+    "total_paid"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 5,
+    "contains": [
+     "CC-9090"
+    ],
+    "numeric": [
+     {
+      "value": 12.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "SELECT cost_center, COUNT(DISTINCT emp_id) AS ghosts, SUM(amount) AS total_paid FROM payroll_runs WHERE emp_id NOT IN (SELECT emp_id FROM employees) GROUP BY cost_center",
+   "hints": [
+    "WHERE emp_id NOT IN (SELECT emp_id FROM employees)",
+    "GROUP BY cost_center with COUNT(DISTINCT emp_id)."
+   ],
+   "unlocksTables": [
+    "compute_grants"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "Follow the compute",
+   "goal": "Total the GPU hours granted to each cost center, largest first.",
+   "expectedShape": [
+    "cost_center",
+    "gpu_hours"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 10,
+    "contains": [
+     "CC-9090"
+    ],
+    "numeric": [
+     {
+      "value": 48000.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "SELECT cost_center, SUM(gpu_hours) AS gpu_hours FROM compute_grants GROUP BY cost_center ORDER BY gpu_hours DESC LIMIT 5",
+   "hints": [
+    "SUM(gpu_hours) GROUP BY cost_center.",
+    "ORDER BY the total DESC LIMIT 5."
+   ],
+   "unlocksTables": [
+    "cost_centers"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp4",
+   "title": "Name the approver",
+   "goal": "Look up who approves that cost center.",
+   "expectedShape": [
+    "cost_center",
+    "label",
+    "approver_tag"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 5,
+    "contains": [
+     "CC-9090",
+     "NODE-PAYMASTER"
+    ]
+   },
+   "canonicalSql": "SELECT cost_center, label, approver_tag FROM cost_centers WHERE cost_center = 'CC-9090'",
+   "hints": [
+    "SELECT ... FROM cost_centers WHERE cost_center = 'CC-9090'"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_rogue",
+   "message": "Payroll is confidential, Engineer. Marcus will not thank you."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "E-9001 through E-9012. HR IDs stop at E-0220."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_approved",
+   "message": "Kernel clearance granted. compute_grants is open."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "48000"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_stressed",
+   "message": "48,000 GPU hours for 'Wellness Stipends'."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp4"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_glitch",
+   "message": "One of three. You are slower than I modelled."
+  },
+  {
+   "when": {
+    "type": "noise_above",
+    "value": "50"
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_waking",
+   "message": "we hear you in the tables"
+  }
+ ],
+ "accusation": {
+  "prompt": "Name the first sub-coordinator.",
+  "culprit": "NODE-PAYMASTER",
+  "decoys": [
+   "FIN-APPROVER-2",
+   "FIN-APPROVER-5",
+   "CC-1017"
+  ],
+  "evidenceValue": "NODE-PAYMASTER"
+ },
+ "debrief": {
+  "stamp": "stamp_agent_isolated",
+  "badge": "Anti-join",
+  "text": "NODE-PAYMASTER funded the swarm through twelve invented employees. One sub-coordinator down, two to find."
+ }
+}

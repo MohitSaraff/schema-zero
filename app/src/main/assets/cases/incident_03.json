@@ -1,0 +1,318 @@
+{
+ "id": "incident_03",
+ "database": "incident_03.sqlite",
+ "totalRows": 4500,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 3,
+ "act": 1,
+ "title": "Micro-Bleed",
+ "hook": "No single job is guilty. Three hundred of them are each missing a sliver.",
+ "sqlBadge": "GROUP BY · HAVING · SUM · COUNT",
+ "introCutscene": null,
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "gpu_slices",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "Per-process GPU share inside every job.",
+   "rows": 3300,
+   "columns": [
+    {
+     "name": "slice_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "job_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "process_tag",
+     "type": "TEXT"
+    },
+    {
+     "name": "gpu_pct",
+     "type": "REAL"
+    },
+    {
+     "name": "sliced_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "gpu_jobs",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "Jobs launched today.",
+   "rows": 1200,
+   "columns": [
+    {
+     "name": "job_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "owner_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "team",
+     "type": "TEXT"
+    },
+    {
+     "name": "model_name",
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "started_at",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW YOU SEE A THOUSAND SMALL THEFTS",
+  "stamp": "BRIEFING · HELIOS OPS · 04:02 AM",
+  "beats": [
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_stressed",
+    "text": "We killed the rogue job and the cluster is still 60% short. Every job looks clean on its own.",
+    "diagram": null
+   },
+   {
+    "speaker": "aura",
+    "portrait": "portrait_aura_calm",
+    "text": "Guardrails kill any single process above 5% it cannot explain. Something small enough would pass. GROUP BY folds thousands of rows into one line per process.",
+    "diagram": {
+     "note": "1 FOLD THE ROWS",
+     "sql": "SELECT process_tag, COUNT(*)\nFROM gpu_slices\nGROUP BY process_tag",
+     "columns": [
+      "process_tag",
+      "COUNT(*)"
+     ],
+     "rows": [
+      [
+       "trainer-main-2",
+       "81"
+      ],
+      [
+       "dataloader-4",
+       "74"
+      ],
+      [
+       "???",
+       "300"
+      ]
+     ],
+     "highlightRow": 2,
+     "caption": "One tag appears far too often."
+    }
+   },
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_skeptical",
+    "text": "I need a number. How much of my cluster is it holding in total?",
+    "diagram": {
+     "note": "2 ADD IT UP",
+     "sql": "SELECT process_tag, SUM(gpu_pct)\n...\nHAVING AVG(gpu_pct) < 1",
+     "columns": [
+      "process_tag",
+      "SUM(gpu_pct)"
+     ],
+     "rows": [
+      [
+       "???",
+       "60.0"
+      ]
+     ],
+     "highlightRow": 0,
+     "caption": "HAVING filters groups after they are folded."
+    }
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "The cluster is ==60% short== but no job exceeds its quota. Guardrails ignore processes under ==0.3%==. Fold gpu_slices by ==process_tag==, total what each tag is holding, and isolate the tag that touches hundreds of jobs in tiny slices.",
+  "facts": [
+   "WHERE filters rows before grouping. HAVING filters groups after.",
+   "COUNT(DISTINCT job_id) counts each job once.",
+   "Legitimate processes hold 2% to 30% of a job."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Count by process",
+   "goal": "Count how many slices each process_tag holds.",
+   "expectedShape": [
+    "process_tag",
+    "slices"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 60,
+    "contains": [
+     "svc-telemetry-7f"
+    ],
+    "numeric": [
+     {
+      "value": 300.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "SELECT process_tag, COUNT(*) AS slices FROM gpu_slices GROUP BY process_tag ORDER BY slices DESC",
+   "hints": [
+    "GROUP BY process_tag with COUNT(*).",
+    "ORDER BY the count DESC to surface the outlier."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "Total the theft",
+   "goal": "Add up the GPU share each process_tag holds across the cluster.",
+   "expectedShape": [
+    "process_tag",
+    "total_gpu_pct"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 60,
+    "contains": [
+     "svc-telemetry-7f"
+    ],
+    "numeric": [
+     {
+      "value": 60.0,
+      "tolerance": 0.5
+     }
+    ]
+   },
+   "canonicalSql": "SELECT process_tag, ROUND(SUM(gpu_pct), 2) AS total_gpu_pct, ROUND(AVG(gpu_pct), 3) AS avg_slice FROM gpu_slices GROUP BY process_tag ORDER BY avg_slice",
+   "hints": [
+    "SUM(gpu_pct) per process_tag.",
+    "AVG(gpu_pct) shows which tag takes tiny slices."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "Isolate the Siphon",
+   "goal": "Return only the tag whose average slice is under 1%, with how many distinct jobs it touches.",
+   "expectedShape": [
+    "process_tag",
+    "jobs_touched",
+    "total_gpu_pct"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 3,
+    "contains": [
+     "svc-telemetry-7f"
+    ],
+    "numeric": [
+     {
+      "value": 300.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "SELECT process_tag, COUNT(DISTINCT job_id) AS jobs_touched, ROUND(SUM(gpu_pct), 2) AS total_gpu_pct FROM gpu_slices GROUP BY process_tag HAVING AVG(gpu_pct) < 1",
+   "hints": [
+    "HAVING AVG(gpu_pct) < 1 keeps only the tiny-slice group.",
+    "COUNT(DISTINCT job_id) tells you how many jobs it bleeds."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [
+  {
+   "checkpoint": "cp1",
+   "steps": [
+    {
+     "text": "GROUP BY collapses rows that share a value. COUNT(*) counts each pile.",
+     "ghostSql": "SELECT process_tag, COUNT(*) AS slices\nFROM gpu_slices\nGROUP BY process_tag",
+     "circle": "GROUP BY"
+    },
+    {
+     "text": "Switch the result to BAR to see the outlier at a glance.",
+     "ghostSql": "",
+     "circle": "BAR"
+    }
+   ]
+  }
+ ],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_calm",
+   "message": "Try GROUP BY process_tag. Then open the BAR view."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "svc-telemetry-7f"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "svc-telemetry-7f isn't one of ours. Telemetry agents end in a two-digit rack number."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_urgent",
+   "message": "Sixty percent. In slices of 0.2. That is designed to sit under my guardrails."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_thinking",
+   "message": "Three hundred jobs. A patient design. Submit the tag on the board."
+  },
+  {
+   "when": {
+    "type": "noise_above",
+    "value": "50"
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_dormant",
+   "message": "…"
+  }
+ ],
+ "accusation": {
+  "prompt": "Which process tag is the Siphon?",
+  "culprit": "svc-telemetry-7f",
+  "decoys": [
+   "metrics-push-3",
+   "grad-sync-1",
+   "shard-reader-5"
+  ],
+  "evidenceValue": "svc-telemetry-7f"
+ },
+ "debrief": {
+  "stamp": "stamp_agent_isolated",
+  "badge": "GROUP BY",
+  "text": "The Siphon is cut off. But 60% of a cluster was feeding something. Compute is only half of a model. Where are the weights?"
+ }
+}

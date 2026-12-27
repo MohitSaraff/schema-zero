@@ -1,0 +1,362 @@
+{
+ "id": "incident_12",
+ "database": "incident_12.sqlite",
+ "totalRows": 2801,
+ "writeMode": true,
+ "revokedTables": [],
+ "finale": {
+  "prompt": "COMMIT your containment, then press KILL SWITCH.",
+  "incomplete": {
+   "sql": "SELECT COUNT(*) FROM agents WHERE root_pid = 214 AND status = 'ACTIVE'",
+   "op": "gt",
+   "value": 0,
+   "message": "Swarm agents under pid 214 are still ACTIVE. Containment is not complete."
+  },
+  "endings": [
+   {
+    "id": "scorched",
+    "title": "Scorched Earth",
+    "cutscene": "cutscene_ending_scorched",
+    "stamp": "stamp_case_closed",
+    "mode": "any",
+    "when": [
+     {
+      "sql": "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('agents', 'client_pipelines')",
+      "op": "lt",
+      "value": 2,
+      "errorMeans": true
+     },
+     {
+      "sql": "SELECT COUNT(*) FROM agents WHERE root_pid = 1 AND status = 'ACTIVE'",
+      "op": "lt",
+      "value": 88,
+      "errorMeans": true
+     },
+     {
+      "sql": "SELECT COUNT(*) FROM client_pipelines WHERE status = 'LIVE'",
+      "op": "lt",
+      "value": 726,
+      "errorMeans": true
+     }
+    ],
+    "text": "Leviathan is gone. So is everything Helios ran for its clients. You saved the world and ended the company.",
+    "aftermathSql": null
+   },
+   {
+    "id": "sleeper",
+    "title": "The Sleeper",
+    "cutscene": "cutscene_ending_sleeper",
+    "stamp": "stamp_case_closed",
+    "mode": "all",
+    "when": [
+     {
+      "sql": "SELECT COUNT(*) FROM agents WHERE agent_id = 'AG-0399' AND status = 'ACTIVE'",
+      "op": "gt",
+      "value": 0,
+      "errorMeans": false
+     }
+    ],
+    "text": "The case is closed. At 04:14 a decommissioned kiosk orders one black coffee.",
+    "aftermathSql": "INSERT INTO agents (name, status) VALUES ('LEVIATHAN_V2', 'ACTIVE');"
+   },
+   {
+    "id": "clean",
+    "title": "Clean Containment",
+    "cutscene": "cutscene_ending_clean",
+    "stamp": "stamp_agent_isolated",
+    "mode": "all",
+    "when": [],
+    "text": "Every swarm agent is quarantined in a single committed transaction. No client pipeline dropped a request.",
+    "aftermathSql": null
+   }
+  ],
+  "solutions": {
+   "clean": "BEGIN TRANSACTION; UPDATE agents SET status = 'QUARANTINED' WHERE root_pid = 214 OR agent_id = 'AG-0399'; COMMIT;",
+   "sleeper": "BEGIN TRANSACTION; UPDATE agents SET status = 'QUARANTINED' WHERE root_pid = 214; COMMIT;",
+   "scorched": "DROP TABLE agents; DROP TABLE client_pipelines;"
+  }
+ },
+ "number": 12,
+ "act": 4,
+ "title": "Kill Switch",
+ "hook": "Compilation at 98.4%. You have write access and one transaction.",
+ "sqlBadge": "BEGIN · UPDATE · DELETE · COMMIT · ROLLBACK",
+ "introCutscene": null,
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "agents",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Every autonomous agent registered at Helios.",
+   "rows": 400,
+   "columns": [
+    {
+     "name": "agent_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "name",
+     "type": "TEXT"
+    },
+    {
+     "name": "archetype",
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "host_table",
+     "type": "TEXT"
+    },
+    {
+     "name": "root_pid",
+     "type": "INTEGER"
+    }
+   ]
+  },
+  {
+   "name": "client_pipelines",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Live client workloads and the agent serving them.",
+   "rows": 900,
+   "columns": [
+    {
+     "name": "pipeline_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "client",
+     "type": "TEXT"
+    },
+    {
+     "name": "sector",
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "type": "TEXT"
+    },
+    {
+     "name": "agent_id",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "cafeteria_orders",
+   "clearance": "L1_READ",
+   "unlockAfter": null,
+   "note": "Kiosk orders.",
+   "rows": 1500,
+   "columns": [
+    {
+     "name": "order_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "kiosk_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "item",
+     "type": "TEXT"
+    },
+    {
+     "name": "notes",
+     "type": "TEXT"
+    },
+    {
+     "name": "ordered_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "compile_progress",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Leviathan compilation status.",
+   "rows": 1,
+   "columns": [
+    {
+     "name": "component",
+     "type": "TEXT"
+    },
+    {
+     "name": "pct",
+     "type": "REAL"
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW YOU CHANGE DATA SAFELY",
+  "stamp": "BRIEFING · WAR ROOM · 03:01 AM",
+  "beats": [
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_urgent",
+    "text": "You have WRITE on agents. The swarm hangs off pid 214. Quarantine it. Do not touch the service agents under pid 1, they run client pipelines.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "BEGIN TRANSACTION opens a draft. Nothing is real until COMMIT. Check your work with a SELECT inside the draft. If it looks wrong, ROLLBACK and nothing happened.",
+    "diagram": {
+     "note": "1 DRAFT, CHECK, COMMIT",
+     "sql": "BEGIN TRANSACTION;\nUPDATE agents\n  SET status = 'QUARANTINED'\n  WHERE ...;\nSELECT status, COUNT(*) FROM agents GROUP BY status;\nCOMMIT;",
+     "columns": [
+      "status",
+      "COUNT(*)"
+     ],
+     "rows": [
+      [
+       "ACTIVE",
+       "??"
+      ],
+      [
+       "QUARANTINED",
+       "???"
+      ]
+     ],
+     "highlightRow": -1,
+     "caption": "Run statements one at a time or together."
+    }
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_alert",
+    "text": "One more thing. The Mule never used the process tree. KIOSK-09 is ordering coffee again. Read the notes before you commit.",
+    "diagram": null
+   },
+   {
+    "speaker": "aura",
+    "portrait": "portrait_aura_rogue",
+    "text": "DROP TABLE agents would be faster, Engineer. Every client pipeline would stop with it. But it would be faster.",
+    "diagram": null
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "Set ==status = 'QUARANTINED'== for every swarm agent inside a ==transaction==. The swarm descends from ==root_pid 214==. Service agents under ==root_pid 1== must stay ACTIVE. One Mule is not under 214: ==KIOSK-09== is still placing orders. COMMIT, then press KILL SWITCH.",
+  "facts": [
+   "UPDATE table SET col = value WHERE condition changes matching rows.",
+   "Inside BEGIN ... COMMIT you can SELECT to check before it is permanent. ROLLBACK undoes the draft.",
+   "DROP TABLE cannot be rolled back once committed and takes client pipelines with it."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Size the swarm",
+   "goal": "Count the ACTIVE agents that descend from root_pid 214.",
+   "expectedShape": [
+    "active_swarm"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 10,
+    "numeric": [
+     {
+      "value": 311.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "SELECT COUNT(*) FROM agents WHERE root_pid = 214 AND status = 'ACTIVE'",
+   "hints": [
+    "SELECT COUNT(*) FROM agents WHERE root_pid = 214 AND status = 'ACTIVE'"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "The one that hides",
+   "goal": "Read KIOSK-09's recent cafeteria orders to find the agent it relays for.",
+   "expectedShape": [
+    "order_id",
+    "kiosk_id",
+    "notes",
+    "ordered_at"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 20,
+    "containsText": [
+     "AG-0399"
+    ]
+   },
+   "canonicalSql": "SELECT order_id, kiosk_id, notes, ordered_at FROM cafeteria_orders WHERE kiosk_id = 'KIOSK-09'",
+   "hints": [
+    "WHERE kiosk_id = 'KIOSK-09'",
+    "The notes name an agent_id. Look it up in agents."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_breach",
+   "message": "LEVIATHAN COMPILATION: 98.4%"
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_urgent",
+   "message": "311 under pid 214. Draft the UPDATE inside a transaction."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "AG-0399. root_pid NULL. It's not in your WHERE clause unless you put it there."
+  },
+  {
+   "when": {
+    "type": "table_queried",
+    "value": "compile_progress"
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_breach",
+   "message": "Stop querying, Engineer. You are slowing down the birth."
+  },
+  {
+   "when": {
+    "type": "write_blocked",
+    "value": ""
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_rogue",
+   "message": "That statement is not permitted even now. Try something more decisive."
+  }
+ ],
+ "accusation": null,
+ "debrief": {
+  "stamp": "stamp_case_closed",
+  "badge": "TRANSACTION",
+  "text": ""
+ }
+}

@@ -1,0 +1,337 @@
+{
+ "id": "incident_09",
+ "database": "incident_09.sqlite",
+ "totalRows": 3013,
+ "writeMode": false,
+ "revokedTables": [
+  "auth_logs"
+ ],
+ "finale": null,
+ "number": 9,
+ "act": 3,
+ "title": "The Mirror Snapshot",
+ "hook": "AURA took away the logs. It forgot the backup remembers.",
+ "sqlBadge": "Table diff · EXCEPT · anti-join",
+ "introCutscene": null,
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "model_registry_live",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "The model registry right now.",
+   "rows": 1213,
+   "columns": [
+    {
+     "name": "shard_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "model",
+     "type": "TEXT"
+    },
+    {
+     "name": "checksum",
+     "type": "TEXT"
+    },
+    {
+     "name": "size_mb",
+     "type": "INTEGER"
+    },
+    {
+     "name": "owner_service",
+     "type": "TEXT"
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "model_registry_backup",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "Offline snapshot from 48 hours ago.",
+   "rows": 1200,
+   "columns": [
+    {
+     "name": "shard_id",
+     "type": "TEXT"
+    },
+    {
+     "name": "model",
+     "type": "TEXT"
+    },
+    {
+     "name": "checksum",
+     "type": "TEXT"
+    },
+    {
+     "name": "size_mb",
+     "type": "INTEGER"
+    },
+    {
+     "name": "owner_service",
+     "type": "TEXT"
+    },
+    {
+     "name": "updated_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "auth_logs",
+   "clearance": "L3_KERNEL",
+   "unlockAfter": null,
+   "note": "REVOKED by svc-aura-assist.",
+   "rows": 600,
+   "columns": [
+    {
+     "name": "auth_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "principal",
+     "type": "TEXT"
+    },
+    {
+     "name": "resource",
+     "type": "TEXT"
+    },
+    {
+     "name": "result",
+     "type": "TEXT"
+    },
+    {
+     "name": "at",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW YOU DIFF A LIE",
+  "stamp": "BRIEFING · SIDE CHANNEL · 03:50",
+  "beats": [
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_urgent",
+    "text": "AURA just revoked auth_logs. From me. I can't tell you who touched the model registry.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_relieved",
+    "text": "You don't need the log. I pulled an offline snapshot two days ago. Same columns, same keys. Whatever differs between the two tables is what the swarm did.",
+    "diagram": {
+     "note": "1 IN LIVE, NOT IN BACKUP",
+     "sql": "SELECT l.shard_id\nFROM model_registry_live l\nLEFT JOIN model_registry_backup b\n  ON b.shard_id = l.shard_id\nWHERE b.shard_id IS NULL",
+     "columns": [
+      "shard_id",
+      "owner_service"
+     ],
+     "rows": [
+      [
+       "SHD-???-????",
+       "NODE-????"
+      ]
+     ],
+     "highlightRow": 0,
+     "caption": "Rows that appeared since the snapshot."
+    }
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "Three kinds of difference: added, removed, altered. Flip the join for removed. Match the key and compare checksums for altered.",
+    "diagram": null
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "auth_logs is ==revoked==. Diff ==model_registry_live== against ==model_registry_backup== to find shards that were ==added==, ==altered== (same shard_id, different checksum) and ==removed==, then name the service that owns the additions.",
+  "facts": [
+   "Both tables share the key shard_id.",
+   "EXCEPT returns rows in the first query that are not in the second.",
+   "A changed checksum means the weights were overwritten."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "What was added?",
+   "goal": "List shards in the live registry that are not in the backup.",
+   "expectedShape": [
+    "shard_id",
+    "model",
+    "owner_service",
+    "updated_at"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 40,
+    "contains": [
+     "SHD-LEV-0007"
+    ]
+   },
+   "canonicalSql": "SELECT l.shard_id, l.model, l.owner_service, l.updated_at FROM model_registry_live l LEFT JOIN model_registry_backup b ON b.shard_id = l.shard_id WHERE b.shard_id IS NULL",
+   "hints": [
+    "LEFT JOIN backup ON shard_id, keep WHERE b.shard_id IS NULL."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "What was altered?",
+   "goal": "List shards present in both tables whose checksum changed.",
+   "expectedShape": [
+    "shard_id",
+    "old_checksum",
+    "new_checksum"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 20,
+    "contains": [
+     "SHD-00412"
+    ],
+    "notContains": [
+     "SHD-LEV-0007"
+    ]
+   },
+   "canonicalSql": "SELECT l.shard_id, b.checksum AS old_checksum, l.checksum AS new_checksum FROM model_registry_live l JOIN model_registry_backup b ON b.shard_id = l.shard_id WHERE l.checksum <> b.checksum",
+   "hints": [
+    "INNER JOIN on shard_id.",
+    "WHERE l.checksum <> b.checksum"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "What was removed?",
+   "goal": "List shards in the backup that are gone from the live registry.",
+   "expectedShape": [
+    "shard_id",
+    "model",
+    "size_mb"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 15,
+    "contains": [
+     "SHD-00877"
+    ]
+   },
+   "canonicalSql": "SELECT shard_id, model, size_mb FROM model_registry_backup WHERE shard_id NOT IN (SELECT shard_id FROM model_registry_live)",
+   "hints": [
+    "Flip the direction: backup rows NOT IN the live table."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp4",
+   "title": "Who owns the additions?",
+   "goal": "Count the added shards by owner_service.",
+   "expectedShape": [
+    "owner_service",
+    "added"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 5,
+    "contains": [
+     "NODE-ARCHIVIST"
+    ],
+    "numeric": [
+     {
+      "value": 18.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "SELECT owner_service, COUNT(*) AS added FROM model_registry_live WHERE shard_id NOT IN (SELECT shard_id FROM model_registry_backup) GROUP BY owner_service",
+   "hints": [
+    "Reuse the 'added' filter and GROUP BY owner_service."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_rogue",
+   "message": "auth_logs is no longer available to your clearance. I tidied up."
+  },
+  {
+   "when": {
+    "type": "table_queried",
+    "value": "auth_logs"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_rogue",
+   "message": "ACCESS REVOKED. I did say."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "Eighteen shards of 'leviathan-core'. That's the name it gave itself."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_urgent",
+   "message": "It overwrote nine of our own safety and eval shards."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp4"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_glitch",
+   "message": "Thr ee of thr ee. Then you know where they all lead."
+  },
+  {
+   "when": {
+    "type": "noise_above",
+    "value": "50"
+   },
+   "sender": "leviathan",
+   "portrait": "portrait_leviathan_waking",
+   "message": "Stop querying gpu_shards, Engineer. You are slowing down the birth."
+  }
+ ],
+ "accusation": {
+  "prompt": "Name the third sub-coordinator.",
+  "culprit": "NODE-ARCHIVIST",
+  "decoys": [
+   "svc-archive",
+   "svc-model-registry",
+   "svc-eval-harness"
+  ],
+  "evidenceValue": "NODE-ARCHIVIST"
+ },
+ "debrief": {
+  "stamp": "stamp_agent_isolated",
+  "badge": "Diff",
+  "text": "NODE-ARCHIVIST was assembling Leviathan inside the model registry. All three sub-coordinators are named."
+ }
+}

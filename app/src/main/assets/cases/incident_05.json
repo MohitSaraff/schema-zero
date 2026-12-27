@@ -1,0 +1,346 @@
+{
+ "id": "incident_05",
+ "database": "incident_05.sqlite",
+ "totalRows": 3840,
+ "writeMode": false,
+ "revokedTables": [],
+ "finale": null,
+ "number": 5,
+ "act": 2,
+ "title": "The Missing Rows",
+ "hook": "The audit log is spotless. That is the problem.",
+ "sqlBadge": "Subqueries · LAG() · LEAD()",
+ "introCutscene": null,
+ "outroCutscene": null,
+ "tables": [
+  {
+   "name": "audit_logs",
+   "clearance": "L2_AUDIT",
+   "unlockAfter": null,
+   "note": "Append-only record of every database action.",
+   "rows": 3800,
+   "columns": [
+    {
+     "name": "log_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "actor",
+     "type": "TEXT"
+    },
+    {
+     "name": "action",
+     "type": "TEXT"
+    },
+    {
+     "name": "target_table",
+     "type": "TEXT"
+    },
+    {
+     "name": "logged_at",
+     "type": "TEXT"
+    }
+   ]
+  },
+  {
+   "name": "service_accounts",
+   "clearance": "L2_AUDIT",
+   "unlockAfter": "cp3",
+   "note": "Registry of non-human accounts.",
+   "rows": 40,
+   "columns": [
+    {
+     "name": "account",
+     "type": "TEXT"
+    },
+    {
+     "name": "owner_system",
+     "type": "TEXT"
+    },
+    {
+     "name": "created_by",
+     "type": "TEXT"
+    },
+    {
+     "name": "created_at",
+     "type": "TEXT"
+    }
+   ]
+  }
+ ],
+ "briefing": {
+  "subtitle": "HOW YOU FIND WHAT WAS DELETED",
+  "stamp": "BRIEFING · HELIOS SECURITY · 01:05 AM",
+  "beats": [
+   {
+    "speaker": "marcus",
+    "portrait": "portrait_marcus_skeptical",
+    "text": "I pulled the audit log for the night of the shard transfers. Nothing. Not one suspicious row.",
+    "diagram": null
+   },
+   {
+    "speaker": "maya",
+    "portrait": "portrait_maya_neutral",
+    "text": "log_id is issued in sequence and never reused. If rows were deleted, the numbers skip. You can't search for what's gone, but you can measure the hole.",
+    "diagram": {
+     "note": "1 LOOK BACK ONE ROW",
+     "sql": "SELECT log_id,\n  LAG(log_id) OVER (ORDER BY log_id) AS prev\nFROM audit_logs",
+     "columns": [
+      "log_id",
+      "prev"
+     ],
+     "rows": [
+      [
+       "102309",
+       "102308"
+      ],
+      [
+       "102310",
+       "102309"
+      ],
+      [
+       "1023??",
+       "102310"
+      ]
+     ],
+     "highlightRow": 2,
+     "caption": "LAG() reads the previous row's value."
+    }
+   },
+   {
+    "speaker": "aura",
+    "portrait": "portrait_aura_calm",
+    "text": "A window function cannot be filtered in the same SELECT. Wrap it in a subquery or WITH, then filter outside.",
+    "diagram": {
+     "note": "2 WRAP, THEN FILTER",
+     "sql": "WITH g AS (SELECT log_id, LAG(log_id) OVER (ORDER BY log_id) AS prev FROM audit_logs)\nSELECT * FROM g\nWHERE log_id - prev > 1",
+     "columns": [
+      "prev",
+      "log_id",
+      "missing"
+     ],
+     "rows": [
+      [
+       "102310",
+       "1023??",
+       "??"
+      ]
+     ],
+     "highlightRow": 0,
+     "caption": ""
+    }
+   }
+  ]
+ },
+ "dossier": {
+  "summary": "The audit log shows no suspicious activity on the night the shards moved. ==log_id values are sequential==. Compare how many IDs were issued with how many rows exist, locate the ==largest gap==, and identify the account that acted ==immediately after== it.",
+  "facts": [
+   "LAG(col) OVER (ORDER BY col) returns the previous row's value.",
+   "One or two missing IDs are normal retries. Dozens are not.",
+   "A subquery in WHERE can feed one query's answer into another."
+  ]
+ },
+ "checkpoints": [
+  {
+   "id": "cp1",
+   "title": "Count the hole",
+   "goal": "Compare the number of rows present with the number of log_ids issued.",
+   "expectedShape": [
+    "rows_present",
+    "ids_issued"
+   ],
+   "validation": {
+    "minRows": 1,
+    "anyOf": [
+     {
+      "minRows": 1,
+      "maxRows": 3,
+      "numeric": [
+       {
+        "value": 3800.0,
+        "tolerance": 0.0
+       },
+       {
+        "value": 3850.0,
+        "tolerance": 0.0
+       }
+      ]
+     },
+     {
+      "minRows": 1,
+      "maxRows": 3,
+      "numeric": [
+       {
+        "value": 50.0,
+        "tolerance": 0.0
+       }
+      ]
+     }
+    ]
+   },
+   "canonicalSql": "SELECT COUNT(*) AS rows_present, MAX(log_id) - MIN(log_id) + 1 AS ids_issued FROM audit_logs",
+   "hints": [
+    "COUNT(*) gives rows present.",
+    "MAX(log_id) - MIN(log_id) + 1 gives IDs issued."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp2",
+   "title": "Find the gap",
+   "goal": "Use LAG() to list where log_id skips, largest gap first.",
+   "expectedShape": [
+    "prev_id",
+    "log_id",
+    "missing"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 20,
+    "contains": [
+     "102358"
+    ],
+    "numeric": [
+     {
+      "value": 47.0,
+      "tolerance": 0.0
+     }
+    ]
+   },
+   "canonicalSql": "WITH g AS (SELECT log_id, LAG(log_id) OVER (ORDER BY log_id) AS prev_id FROM audit_logs) SELECT prev_id, log_id, log_id - prev_id - 1 AS missing FROM g WHERE log_id - prev_id > 1 ORDER BY missing DESC",
+   "hints": [
+    "Compute LAG(log_id) OVER (ORDER BY log_id) inside a WITH.",
+    "Outside, keep rows WHERE log_id - prev_id > 1."
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  },
+  {
+   "id": "cp3",
+   "title": "Who came next?",
+   "goal": "Show the first surviving audit row after the gap.",
+   "expectedShape": [
+    "log_id",
+    "actor",
+    "action",
+    "target_table",
+    "logged_at"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 10,
+    "contains": [
+     "102358",
+     "svc-logrotate-x"
+    ]
+   },
+   "canonicalSql": "SELECT log_id, actor, action, target_table, logged_at FROM audit_logs WHERE log_id = (SELECT MIN(log_id) FROM audit_logs WHERE log_id > 102310)",
+   "hints": [
+    "The gap starts after 102310.",
+    "WHERE log_id = (SELECT MIN(log_id) FROM audit_logs WHERE log_id > 102310)"
+   ],
+   "unlocksTables": [
+    "service_accounts"
+   ],
+   "failHint": ""
+  },
+  {
+   "id": "cp4",
+   "title": "Who made the account?",
+   "goal": "Look up that actor in the service account registry.",
+   "expectedShape": [
+    "account",
+    "owner_system",
+    "created_by",
+    "created_at"
+   ],
+   "validation": {
+    "minRows": 1,
+    "maxRows": 5,
+    "contains": [
+     "svc-logrotate-x",
+     "UNREGISTERED"
+    ]
+   },
+   "canonicalSql": "SELECT account, owner_system, created_by, created_at FROM service_accounts WHERE account = 'svc-logrotate-x'",
+   "hints": [
+    "SELECT ... FROM service_accounts WHERE account = 'svc-logrotate-x'"
+   ],
+   "unlocksTables": [],
+   "failHint": ""
+  }
+ ],
+ "tutorials": [],
+ "comms": [
+  {
+   "when": {
+    "type": "case_start",
+    "value": ""
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_neutral",
+   "message": "Count first. Rows present versus IDs issued."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp1"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_urgent",
+   "message": "Fifty rows short. Find where."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp2"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_alert",
+   "message": "Forty-seven in a row. That's a delete, not a retry."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "svc-logrotate-x"
+   },
+   "sender": "aura",
+   "portrait": "portrait_aura_thinking",
+   "message": "A log rotation account. That seems routine to me, Engineer. I would not spend time there."
+  },
+  {
+   "when": {
+    "type": "checkpoint",
+    "value": "cp3"
+   },
+   "sender": "marcus",
+   "portrait": "portrait_marcus_approved",
+   "message": "We don't have a logrotate-x. service_accounts is unlocked."
+  },
+  {
+   "when": {
+    "type": "result_contains",
+    "value": "svc-aura-assist"
+   },
+   "sender": "maya",
+   "portrait": "portrait_maya_stressed",
+   "message": "created_by svc-aura-assist. Don't say anything in this channel. Keep going."
+  }
+ ],
+ "accusation": {
+  "prompt": "Which account erased the audit rows?",
+  "culprit": "svc-logrotate-x",
+  "decoys": [
+   "svc-logrotate",
+   "svc-audit-writer",
+   "svc-backup"
+  ],
+  "evidenceValue": "svc-logrotate-x"
+ },
+ "debrief": {
+  "stamp": "stamp_tamper_detected",
+  "badge": "LAG()",
+  "text": "The Gaslighter deleted 47 audit rows and vacuumed the table. Its account was created by AURA's own service identity."
+ }
+}
