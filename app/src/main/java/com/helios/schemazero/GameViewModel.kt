@@ -54,6 +54,7 @@ sealed interface Screen {
     data object Briefing : Screen
     data object Workspace : Screen
     data object Debrief : Screen
+    data object Daily : Screen
     data class Cutscene(val id: String, val then: Screen) : Screen
 }
 
@@ -429,6 +430,48 @@ class GameViewModel @Inject constructor(
         if (next == null) leaveMission() else openMission(next.id)
     }
 
+    // ---------- daily breach ----------
+
+    data class DailyUi(val manifest: CaseManifest, val checkpoint: Checkpoint, val outcome: QueryOutcome? = null, val running: Boolean = false,
+        val solved: Boolean = false, val message: String = "")
+
+    private val _daily = MutableStateFlow<DailyUi?>(null)
+    val daily: StateFlow<DailyUi?> = _daily.asStateFlow()
+    private var dailyEngine: SqlSandboxEngine? = null
+    private fun today(): Long = (System.currentTimeMillis() + java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis())) / 86_400_000L
+
+    /** One replayable checkpoint per day, drawn from incidents the player has already closed. */
+    fun openDaily() = viewModelScope.launch {
+        val day = today()
+        val pool = cases.manifests.filter { !it.writeMode && allProgress.value[it.id]?.status == MissionProgress.STATUS_SOLVED }
+            .ifEmpty { listOf(cases.manifests.first()) }
+        val m = pool[(day % pool.size).toInt()]
+        val cp = m.checkpoints[((day / pool.size) % m.checkpoints.size).toInt()]
+        withContext(Dispatchers.IO) { dailyEngine?.close() }
+        dailyEngine = cases.openSandbox(m, m.tables.map { it.name }.toSet() - m.revokedTables.toSet(), slot = "daily_breach")
+        _daily.value = DailyUi(m, cp, solved = settings.value.dailySolvedDay == day)
+        go(Screen.Daily)
+    }
+
+    fun runDaily(sql: String) {
+        val e = dailyEngine ?: return
+        val d = _daily.value ?: return
+        if (d.running || sql.isBlank()) return
+        _daily.value = d.copy(running = true, message = "")
+        audio.play(Sfx.QUERY_RUN)
+        viewModelScope.launch {
+            val out = withContext(Dispatchers.IO) { e.execute(sql) }
+            val verdict = if (out.ok) CheckpointValidator.validate(d.checkpoint.validation, out.rows, out.totalRows) else null
+            val pass = verdict?.passed == true
+            if (pass) {
+                audio.play(Sfx.CHECKPOINT_PASS); haptics.perform(Haptic.SUCCESS)
+                updateSettings { it.copy(dailySolvedDay = today()) }
+            } else if (!out.ok) { audio.play(Sfx.ERROR_THUD); haptics.perform(Haptic.ERROR) }
+            _daily.value = d.copy(running = false, outcome = out, solved = d.solved || pass,
+                message = if (pass) "Breach traced. Come back tomorrow." else if (out.ok) listOf(verdict?.reason.orEmpty(), d.checkpoint.failHint).filter { it.isNotBlank() }.joinToString(" ") else "")
+        }
+    }
+
     // ---------- board ----------
 
     fun pinResult() {
@@ -506,6 +549,7 @@ class GameViewModel @Inject constructor(
 
     override fun onCleared() {
         engine?.close()
+        dailyEngine?.close()
         audio.stopMusic()
     }
 }

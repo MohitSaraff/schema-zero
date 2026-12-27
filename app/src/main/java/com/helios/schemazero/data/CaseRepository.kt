@@ -25,15 +25,15 @@ class CaseRepository @Inject constructor(@ApplicationContext private val context
     fun next(id: String): CaseManifest? = manifests.getOrNull(manifests.indexOfFirst { it.id == id } + 1)
 
     private val sandboxDir: File get() = File(context.filesDir, "sandbox").apply { mkdirs() }
-    private val activeFile: File get() = File(sandboxDir, "active_incident.sqlite")
-    private val marker: File get() = File(sandboxDir, "active_incident.id")
 
     /**
      * Copies the pre-built case file into filesDir/sandbox/active_incident.sqlite.
      * Read-only missions reuse an existing copy; [reset] forces a pristine one (case reset, Act 4 retry).
      */
-    suspend fun openSandbox(manifest: CaseManifest, unlocked: Set<String>, reset: Boolean = false): SqlSandboxEngine =
+    suspend fun openSandbox(manifest: CaseManifest, unlocked: Set<String>, reset: Boolean = false, slot: String = "active_incident"): SqlSandboxEngine =
         withContext(Dispatchers.IO) {
+            val activeFile = File(sandboxDir, "$slot.sqlite")
+            val marker = File(sandboxDir, "$slot.id")
             val same = marker.exists() && marker.readText() == manifest.id && activeFile.exists()
             if (reset || !same) {
                 listOf("", "-journal", "-wal", "-shm").forEach { File(activeFile.path + it).delete() }
