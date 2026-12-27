@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -114,7 +115,8 @@ fun HomeScreen(vm: GameViewModel) {
                         Text("$solved / 12 CLOSED", fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 8.sp, letterSpacing = 1.2.sp, color = c.crimson)
                     }
                     Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(2.dp).background(c.border))
-                    Text("The Operations Gazette", fontFamily = Newsreader, fontWeight = FontWeight.Bold, fontSize = 31.sp, color = c.ink, textAlign = TextAlign.Center, maxLines = 1)
+                    Text("The Operations Gazette", fontFamily = Newsreader, fontWeight = FontWeight.Bold, softWrap = false,
+                        fontSize = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 385) 26.sp else 31.sp, color = c.ink, textAlign = TextAlign.Center, maxLines = 1)
                     Text("Helios AI internal incident record", fontFamily = Newsreader, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.inkSoft)
                     Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(2.dp).background(c.border))
                     if (next != null) {
@@ -310,7 +312,8 @@ fun DebriefScreen(vm: GameViewModel) {
                 }
                 Tape(Modifier.align(Alignment.TopCenter).offset(y = (-9).dp), width = 90.dp, seed = 9)
                 Image(painterResource(drawableId(ending?.stamp ?: m.debrief.stamp, R.drawable.stamp_case_closed)), "stamp",
-                    Modifier.align(Alignment.Center).offset(y = 20.dp).width(250.dp).rotate(-9f).scale(stamp.value).alpha(if (stamp.value > 2.9f) 0f else 1f))
+                    Modifier.align(Alignment.Center).offset(y = 20.dp).width(250.dp).rotate(-9f).scale(stamp.value).alpha(if (stamp.value > 2.9f) 0f else 1f),
+                    colorFilter = if (c.isDark && (ending?.stamp ?: m.debrief.stamp).contains("case_closed")) androidx.compose.ui.graphics.ColorFilter.tint(c.ink) else null)
             }
             Spacer(Modifier.height(18.dp))
             val next = vm.cases.next(m.id)
@@ -322,6 +325,7 @@ fun DebriefScreen(vm: GameViewModel) {
 }
 
 /** Daily Breach: one checkpoint a day against a closed incident, every table unlocked. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DailyScreen(vm: GameViewModel) {
     val c = Desk.colors
@@ -330,17 +334,18 @@ fun DailyScreen(vm: GameViewModel) {
     var text by remember { mutableStateOf(TextFieldValue("")) }
     var schema by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
+    val typing = androidx.compose.foundation.layout.WindowInsets.isImeVisible
     DeskBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 12.dp)) {
             SubHeader("Daily Breach", "from Incident %02d  ·  %s".format(daily.manifest.number, daily.manifest.title)) { vm.back() }
             Column(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).paper(c.paper, c.border, c.shadow, 4.dp).padding(12.dp)) {
                 Highlighted(if (daily.solved) "TRACED TODAY" else "TODAY'S TRACE")
                 Text(daily.checkpoint.goal, fontFamily = JetBrainsMono, fontSize = 12.sp, lineHeight = 17.sp, color = c.ink, modifier = Modifier.padding(top = 6.dp))
-                Text("No hints. No tutorial. One clean query.", fontFamily = JetBrainsMono, fontSize = 10.sp, color = c.inkSoft, modifier = Modifier.padding(top = 4.dp))
+                if (!typing) Text("No hints. No tutorial. One clean query.", fontFamily = JetBrainsMono, fontSize = 10.sp, color = c.inkSoft, modifier = Modifier.padding(top = 4.dp))
             }
             Spacer(Modifier.height(8.dp))
             Column(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp).paper(c.paper, c.border, c.shadow, 4.dp)) {
-                SqlEditor(text, { text = it }, minLines = 4, maxHeight = 140)
+                SqlEditor(text, { text = it }, minLines = if (typing) 3 else 4, maxHeight = if (typing) 90 else 140)
                 Box(Modifier.fillMaxWidth().height(1.5.dp).background(c.border))
                 SqlAccessoryBar({ text = text.insert(it) })
                 Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -350,7 +355,7 @@ fun DailyScreen(vm: GameViewModel) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Column(Modifier.fillMaxWidth().weight(1f).padding(end = 4.dp, bottom = 8.dp).paper(c.paper, c.border, c.shadow, 4.dp)) {
+            if (typing) Spacer(Modifier.weight(1f)) else Column(Modifier.fillMaxWidth().weight(1f).padding(end = 4.dp, bottom = 8.dp).paper(c.paper, c.border, c.shadow, 4.dp)) {
                 val out = daily.outcome
                 if (daily.message.isNotBlank()) Text(daily.message, fontFamily = JetBrainsMono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 17.sp,
                     color = if (daily.solved && out?.ok == true && daily.message.startsWith("Breach")) c.green else c.crimson, modifier = Modifier.padding(10.dp))

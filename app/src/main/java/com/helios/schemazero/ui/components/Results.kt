@@ -1,5 +1,6 @@
 package com.helios.schemazero.ui.components
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -144,9 +145,10 @@ fun ResultChart(mode: String, series: Series, modifier: Modifier = Modifier, com
                 drawArc(PIE[i % PIE.size], start, sweep, true, tl, Size(d, d))
                 drawArc(c.border, start, sweep, true, tl, Size(d, d), style = Stroke(1.5.dp.toPx()))
                 start += sweep
-                if (!compact) {
-                    val ly = 8.dp.toPx() + i * 17.dp.toPx()
-                    val lx = tl.x + d + 14.dp.toPx()
+                val ly = 8.dp.toPx() + i * 17.dp.toPx()
+                val lx = tl.x + d + 14.dp.toPx()
+                // Skip legend rows that do not fit: drawText throws on negative constraints.
+                if (!compact && lx + 40.dp.toPx() < size.width && ly + 16.dp.toPx() < size.height) {
                     drawRect(PIE[i % PIE.size], Offset(lx, ly + 2.dp.toPx()), Size(9.dp.toPx(), 9.dp.toPx()))
                     val name = if (i == 6) "other" else series.labels[i]
                     drawText(measurer, trim(name, 14) + "  " + (v * 100 / total).toInt() + "%", Offset(lx + 14.dp.toPx(), ly), label.copy(color = c.ink))
@@ -201,11 +203,11 @@ fun ResultChart(mode: String, series: Series, modifier: Modifier = Modifier, com
 @Composable
 fun KpiSummary(title: String, series: Series, totalRows: Int, modifier: Modifier = Modifier, compact: Boolean = false) {
     val c = Desk.colors
-    Column(modifier.padding(if (compact) 6.dp else 14.dp), verticalArrangement = Arrangement.Center) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(if (compact) 6.dp else 14.dp), verticalArrangement = Arrangement.Center) {
         Text(title.uppercase(), fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = if (compact) 8.sp else 10.sp, letterSpacing = 1.sp, color = c.inkSoft)
         val v = series.values
         val big = if (v.isEmpty()) totalRows.toString() else if (v.size == 1) fmt(v[0]) else fmt(v.sum())
-        Text(big, fontFamily = Newsreader, fontWeight = FontWeight.Bold, fontSize = if (compact) 30.sp else 54.sp, color = c.crimson)
+        Text(big, fontFamily = Newsreader, fontWeight = FontWeight.Bold, fontSize = if (compact) 30.sp else 44.sp, lineHeight = if (compact) 32.sp else 46.sp, color = c.crimson)
         val sub = when {
             v.isEmpty() -> "rows returned"
             v.size == 1 -> series.labels.firstOrNull().orEmpty()

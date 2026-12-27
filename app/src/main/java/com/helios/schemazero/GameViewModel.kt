@@ -170,7 +170,8 @@ class GameViewModel @Inject constructor(
 
     fun cutsceneFinished(c: Screen.Cutscene) {
         audio.duck(false)
-        replace(c.then)
+        // Replays launched from a screen already on the stack just pop back to it.
+        _stack.update { st -> if (st.size >= 2 && st[st.size - 2] == c.then) st.dropLast(1) else st.dropLast(1) + c.then }
     }
 
     fun updateSettings(f: (Settings) -> Settings) = viewModelScope.launch {
@@ -479,9 +480,12 @@ class GameViewModel @Inject constructor(
         val out = u.outcome ?: return
         val id = missionId.value ?: return
         if (!out.ok || out.columns.isEmpty()) return
-        val picked = if (u.highlightedRows.isEmpty()) out.rows.take(8) else u.highlightedRows.sorted().mapNotNull { out.rows.getOrNull(it) }.take(12)
+        // An unfiltered pin keeps the rows naming the case's key evidence, not just the first page.
+        val key = u.manifest?.accusation?.evidenceValue
+        val keyed = if (key == null) out.rows else out.rows.sortedByDescending { r -> r.any { it?.contains(key, ignoreCase = true) == true } }
+        val picked = if (u.highlightedRows.isEmpty()) keyed.take(8) else u.highlightedRows.sorted().mapNotNull { out.rows.getOrNull(it) }.take(12)
         val chart = u.mode != ResultMode.TABLE
-        val snap = EvidenceSnapshot(u.lastSql.trim(), out.columns, if (chart) out.rows.take(24) else picked, out.totalRows, u.mode.name, u.xCol, u.yCol)
+        val snap = EvidenceSnapshot(u.lastSql.trim(), out.columns, if (chart) (if (out.rows.size > 24) keyed else out.rows).take(24) else picked, out.totalRows, u.mode.name, u.xCol, u.yCol)
         viewModelScope.launch {
             val n = cards.value.size
             val tables = out.tablesTouched.sorted().joinToString(" + ").ifBlank { "result" }
