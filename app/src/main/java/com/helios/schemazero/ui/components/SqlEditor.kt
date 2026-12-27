@@ -123,6 +123,7 @@ fun SqlEditor(
                 visualTransformation = transform,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false,
                     keyboardType = KeyboardType.Ascii, imeAction = ImeAction.None),
+                minLines = minLines,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
