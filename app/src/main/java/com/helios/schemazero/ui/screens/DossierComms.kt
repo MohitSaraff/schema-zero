@@ -60,7 +60,7 @@ fun DossierScreen(vm: GameViewModel, modifier: Modifier = Modifier) {
                     Text("CASE FILE  ·  INCIDENT %02d".format(m.number), fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.4.sp, color = c.crimson)
                     Text(m.title, fontFamily = Newsreader, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 33.sp, color = c.ink)
                     Highlighted(m.sqlBadge.uppercase(), Modifier.padding(top = 6.dp))
-                    Text(m.dossier.summary, fontFamily = JetBrainsMono, fontSize = 12.sp, lineHeight = 18.sp, color = c.ink, modifier = Modifier.padding(top = 12.dp))
+                    Text(com.helios.schemazero.ui.components.marked(m.dossier.summary, c.highlight, c.onHighlight), fontFamily = JetBrainsMono, fontSize = 12.sp, lineHeight = 18.sp, color = c.ink, modifier = Modifier.padding(top = 12.dp))
 
                     Section("BRIEFING FACTS")
                     m.dossier.facts.forEach {

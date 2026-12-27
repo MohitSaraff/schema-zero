@@ -25,3 +25,4 @@
   - full build+tests green after all screens written. NEXT: commit, run on emulator (check adb/emulator availability) or hand to testing agent after user approval; M5 polish.
   - installing emulator + system-images;android-34;default;x86_64 via sdkmanager (log ~/sdk_install.log) to visually verify UI at 360dp/412dp: create AVD (avdmanager create avd -n sz -k 'system-images;android-34;default;x86_64' -d pixel_5), run headless (-no-window -gpu swiftshader_indirect), adb install APK (pkg com.helios.schemazero), adb exec-out screencap.
   - SDK emulator installed; AVD 'sz' (pixel_5, API 34) created and launched headless (log ~/emu.log). Next: adb wait-for-device, install APK, screenshot each screen, fix visual issues.
+  - emulator works (1080x2340 @440dpi = ~393dp wide), APK installs, prologue cutscene plays. Screens in ~/shots. adb=/home/ubuntu/android-sdk/platform-tools/adb. Walking through screens via adb input tap + screencap.

@@ -175,3 +175,14 @@ fun InkChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, se
             style = style ?: TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.6.sp))
     }
 }
+
+
+/** Turns ==clue== markers from case manifests into highlighter strokes. */
+fun marked(text: String, highlight: Color, onHighlight: Color): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+    text.split("==").forEachIndexed { i, part ->
+        if (i % 2 == 1) {
+            pushStyle(androidx.compose.ui.text.SpanStyle(background = highlight, color = onHighlight, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+            append(part); pop()
+        } else append(part)
+    }
+}
