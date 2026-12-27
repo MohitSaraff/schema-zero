@@ -46,6 +46,11 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// JVM unit tests run player SQL on the desktop build of the bundled SQLite driver.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    exclude(group = "androidx.sqlite", module = "sqlite-bundled-android")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -73,5 +78,6 @@ dependencies {
     implementation(libs.vico.compose.m3)
     implementation(libs.sora.editor)
     testImplementation(libs.junit)
+    testImplementation(libs.sqlite.bundled.jvm)
     testImplementation(libs.kotlinx.coroutines.test)
 }
